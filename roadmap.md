@@ -5,4 +5,4 @@
 - [x] Run focused regressions for automatic recovery, persistence, and PDF readiness.
 - [x] Publish the repaired customer flow.
 - [x] Verify one real production story: 5 images, refresh persistence, and illustrated PDF.
-- [ ] Backend Core: move story generation off the HTTP request using the existing BullMQ queue/StoryGenerationProcessor — blocked: waiting for the user to send the Backend Core version that contains them.
+- [x] Backend Core Gemini 503 fix on release 034010a — patch delivered; VPS deploy by user.
