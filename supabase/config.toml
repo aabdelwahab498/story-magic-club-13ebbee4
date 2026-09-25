@@ -1,6 +1,8 @@
 project_id = "obafpnloxexvyiodpsxz"
 
 [functions]
+  [functions.vps-upload-illustration]
+    verify_jwt = false
   [functions.auth-email-hook]
     verify_jwt = false
   [functions.paddle-config]
