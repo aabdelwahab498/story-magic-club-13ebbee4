@@ -64,18 +64,37 @@ export class AdminService {
     const supabase = this.supabaseService.getAdminClient();
     
     // Simplistic fetch. For production you'd paginate.
-    const { data: users, error } = await supabase
-      .from('profiles')
-      .select('id, full_name, email, created_at, role');
+    const [{ data: profiles, error }, { data: roles }, authList] = await Promise.all([
+      supabase.from('profiles').select('id, user_id, display_name, created_at'),
+      supabase.from('user_roles').select('user_id, role'),
+      supabase.auth.admin.listUsers({ perPage: 1000 }),
+    ]);
 
     if (error) {
       this.logger.error(`Error fetching users: ${error.message}`);
       throw new Error('Failed to fetch users');
     }
 
+    const emailById = new Map<string, string | undefined>(
+      (authList?.data?.users || []).map((u) => [u.id, u.email]),
+    );
+    const rolesById = new Map<string, string[]>();
+    for (const r of roles || []) {
+      rolesById.set(r.user_id, [...(rolesById.get(r.user_id) || []), r.role]);
+    }
+
+    const users = (profiles || []).map((p) => ({
+      id: p.user_id,
+      full_name: p.display_name,
+      email: emailById.get(p.user_id) ?? null,
+      created_at: p.created_at,
+      role: (rolesById.get(p.user_id) || ['user'])[0],
+      roles: rolesById.get(p.user_id) || [],
+    }));
+
     return {
-      total: users?.length || 0,
-      users: users || [],
+      total: users.length,
+      users,
     };
   }
 
