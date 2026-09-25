@@ -117,17 +117,22 @@ const MyAiStoryDetail = () => {
   // Reopening a saved story resumes only missing pages. The stable key and
   // server-side ready-page check make refresh/reopen idempotent.
   const recoveryStartedRef = useRef<string | null>(null);
+  const recoveryAttemptsRef = useRef(0);
+  const [recoveryTick, setRecoveryTick] = useState(0);
   useEffect(() => {
-    if (!story?.id || basePages.length === 0 || isCurrentlyGenerating) return;
-    const ready = new Set(illustrations.filter((image) => image.status === "COMPLETED" && image.imageUrl).map((image) => image.pageNumber));
-    const missing = basePages.map((page, index) => ({
+    if (!story?.id || pages.length === 0 || isCurrentlyGenerating) return;
+    // A page counts as ready if it has an image from either source.
+    const missing = pages.map((page, index) => ({
       index: index + 1,
       text: page.text,
       illustrationPrompt: page.text,
       emotionTag: "story scene",
-    })).filter((page) => !ready.has(page.index));
+      hasImage: !!page.image_url,
+    })).filter((page) => !page.hasImage).map(({ hasImage: _h, ...rest }) => rest);
     if (missing.length === 0 || recoveryStartedRef.current === story.id) return;
+    if (recoveryAttemptsRef.current >= 3) return;
     recoveryStartedRef.current = story.id;
+    recoveryAttemptsRef.current += 1;
     setIsDirectIllustrating(true);
     void illustrateSelStory({
       storyId: story.id,
@@ -137,14 +142,20 @@ const MyAiStoryDetail = () => {
     }, { trigger: "story_recovery", source: "MyAiStoryDetail.autoRecovery" })
       .then(() => queryClient.invalidateQueries({ queryKey: ["illustrations", story.id] }))
       .catch((recoveryError) => {
-        // Do not permanently latch a transient failure. Re-arming lets this
-        // mounted page retry only still-missing images; the stable idempotency
-        // key and server-side ready-page lookup prevent a duplicate charge.
-        recoveryStartedRef.current = null;
-        toast.error(recoveryError instanceof Error ? recoveryError.message : "Some pictures are not ready yet.");
+        // Bounded, delayed re-arm: at most 3 attempts with backoff, so a
+        // persistent failure never loops. The stable idempotency key and
+        // server-side ready-page lookup prevent a duplicate charge.
+        const isLast = recoveryAttemptsRef.current >= 3;
+        toast.error(recoveryError instanceof Error ? recoveryError.message : "Some pictures are not ready yet.", { id: `recovery-${story.id}` });
+        if (!isLast) {
+          window.setTimeout(() => {
+            recoveryStartedRef.current = null;
+            setRecoveryTick((n) => n + 1);
+          }, 15000 * recoveryAttemptsRef.current);
+        }
       })
       .finally(() => setIsDirectIllustrating(false));
-  }, [story?.id, basePages, illustrations, isCurrentlyGenerating, queryClient]);
+  }, [story?.id, pages, isCurrentlyGenerating, queryClient, recoveryTick]);
 
   if (isLoading) {
     return (
@@ -231,7 +242,7 @@ const MyAiStoryDetail = () => {
   };
 
   const handleExportPdf = async () => {
-    const readyCount = illustrations.filter((image) => image.status === "COMPLETED" && image.imageUrl).length;
+    const readyCount = pages.filter((p) => !!p.image_url).length;
     if (readyCount !== basePages.length) {
       toast.info(t("story_detail.pdf_waiting", { defaultValue: `Your illustrated story is still preparing (${readyCount}/${basePages.length}).` }));
       return;
