@@ -101,7 +101,7 @@ const DownloadTest = () => {
               <div>
                 <p className="font-medium">iPhone / iPad</p>
                 <p className="text-muted-foreground">
-                  Tap <strong>Open in new tab</strong>, then use <Share2 className="inline h-3.5 w-3.5 mx-1" /> <strong>Share</strong> ← choose <strong>Save to Files</strong>.
+                  Tap <strong>Open in new tab</strong>, then use <Share2 className="inline h-3.5 w-3.5 mx-1" /> <strong>Share</strong> and choose <strong>Save to Files</strong>.
                 </p>
               </div>
             </div>
@@ -111,7 +111,7 @@ const DownloadTest = () => {
               <div>
                 <p className="font-medium">Android</p>
                 <p className="text-muted-foreground">
-                  اضغط <strong>"تنزيل ملف الاختبار"</strong> ← سيبدأ التنزيل تلقائيًا ← ستجده في تطبيق <strong>Downloads</strong> أو <strong>الملفات</strong>.
+                  Tap <strong>Download test PDF</strong>; find it in <strong>Downloads</strong> or <strong>Files</strong>.
                 </p>
               </div>
             </div>
@@ -121,7 +121,7 @@ const DownloadTest = () => {
               <div>
                 <p className="font-medium">Desktop (Chrome / Edge / Firefox)</p>
                 <p className="text-muted-foreground">
-                  اضغط <strong>"تنزيل ملف الاختبار"</strong> ← ينزل الملف مباشرة في مجلد <strong>Downloads</strong>.
+                  Click <strong>Download test PDF</strong>; it downloads to your <strong>Downloads</strong> folder.
                 </p>
               </div>
             </div>
