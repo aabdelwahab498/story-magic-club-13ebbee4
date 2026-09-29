@@ -43,7 +43,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
-import najmahLogoFull from "@/assets/najmah-logo-full.webp";
+import najmahLogoFull from "@/assets/najmah-logo-full.png";
 import StreakBadge from "./StreakBadge";
 import CreditCounter from "./CreditCounter";
 import ChildPicker from "./ChildPicker";
