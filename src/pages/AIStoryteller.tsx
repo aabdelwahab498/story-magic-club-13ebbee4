@@ -346,9 +346,6 @@ const AIStoryteller = () => {
       const childName = activeChild?.name ?? (t("page_ai_storyteller.hero", "Hero"));
       const themeLabel = t(`ai.themes.${themeId}`);
       const trimmedPrompt = customPrompt.trim();
-      // Auto-detect Arabic input so the story is written in the user's language,
-      // not the current UI locale.
-      const effectiveLang = /[\u0600-\u06FF]/.test(trimmedPrompt) ? "ar" : lang;
 
       // ── Step 1: Story text — pass the user's custom brief so the story
       // reflects their actual input instead of a generic demo.
