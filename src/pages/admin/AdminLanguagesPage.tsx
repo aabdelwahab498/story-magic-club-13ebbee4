@@ -43,7 +43,7 @@ export default function AdminLanguagesPage() {
                     <span className="text-2xl">{s.flag}</span>
                     <div>
                       <div>{s.label}</div>
-                      <div className="text-xs font-normal text-muted-foreground" dir={s.rtl ? "rtl" : "ltr"}>
+                      <div className="text-xs font-normal text-muted-foreground">
                         {s.nativeName}
                       </div>
                     </div>
@@ -81,11 +81,6 @@ export default function AdminLanguagesPage() {
                     </div>
                   </div>
                 </div>
-                {s.rtl && (
-                  <Badge variant="outline" className="text-xs">
-                    {t("admin_dashboard.languages.rtl")}
-                  </Badge>
-                )}
               </CardContent>
             </Card>
           );
