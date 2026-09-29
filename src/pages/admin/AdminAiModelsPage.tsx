@@ -11,6 +11,7 @@ import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { env } from "@/lib/env";
+import { CloudflareProviderCard } from "@/components/admin/CloudflareProviderCard";
 import {
   Sparkles,
   Image as ImageIcon,
@@ -261,6 +262,14 @@ const PrioritySection = () => {
           })}
         </CardContent>
       </Card>
+
+      <section className="space-y-3" aria-labelledby="image-providers-heading">
+        <h2 id="image-providers-heading" className="text-lg font-semibold flex items-center gap-2">
+          <ImageIcon className="h-5 w-5 text-primary" />
+          {t("admin_ai.providers.heading", "4. Image Generation Providers")}
+        </h2>
+        <CloudflareProviderCard />
+      </section>
     </div>
   );
 };
