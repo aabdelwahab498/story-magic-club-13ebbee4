@@ -9,7 +9,6 @@ import { alertLegacyStoryPath } from "../_shared/legacyAlert.ts";
 
 const LANGUAGE_NAMES: Record<string, string> = {
   en: "English",
-  ar: "Arabic",
   de: "German",
   fr: "French",
   it: "Italian",
