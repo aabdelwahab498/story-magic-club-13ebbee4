@@ -167,12 +167,6 @@ const StoryDetail = () => {
     }
   };
 
-  const switchLang = (next: StoryLang) => {
-    if (next === storyLang) return;
-    stopNarration();
-    setStoryLang(next);
-  };
-
   const goChapter = (i: number) => {
     stopNarration();
     setChapterIdx(Math.max(0, Math.min(chapterCount - 1, i)));

@@ -372,9 +372,7 @@ const AIStoryteller = () => {
       stopProgressTimeline("idle");
       if (e instanceof TrialRateLimitedError) {
         const mins = Math.max(1, Math.ceil(e.retryAfter / 60));
-        const msg = isAr
-          ? `التجربة موقوفة مؤقتاً للحماية ضد الإساءة. حاول بعد ~${mins} دقيقة، أو اشترك علشان توليد بلا حدود.`
-          : `Trial paused briefly to prevent abuse. Try again in ~${mins} min, or subscribe for unlimited stories.`;
+        const msg = `Trial paused briefly to prevent abuse. Try again in ~${mins} min, or subscribe for unlimited stories.`;
         toast.warning(msg);
         setLastError(msg);
       } else if (e instanceof TrialContentRejectedError) {
@@ -1672,13 +1670,11 @@ const AIStoryteller = () => {
                 <div className="flex items-center gap-2 mb-2">
                   <Crown className="h-5 w-5 text-amber-500" />
                   <h3 className="font-extrabold text-foreground dark:text-white">
-                    {isAr ? "تحب تنشر قصتك وتحصل على نسختك؟" : "Want to publish your story and get your copy?"}
+                    Want to publish your story and get your copy?
                   </h3>
                 </div>
                 <p className="text-sm text-foreground/80 dark:text-white/80 mb-4">
-                  {isAr
-                    ? "اشترك علشان تضيف الميزة اللي تحبها — صور ملوّنة للقصة أو سرد صوتي بصوت ساحر. اختار واحدة وكمّل."
-                    : "Subscribe to add the feature you love — colorful illustrations or a magical voice narration. Pick one to continue."}
+                  Subscribe to add the feature you love — colorful illustrations or a magical voice narration. Pick one to continue.
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <Link
@@ -1688,11 +1684,11 @@ const AIStoryteller = () => {
                     <div className="flex items-center gap-2 mb-1">
                       <Wand2 className="h-5 w-5 text-pink-500" />
                       <span className="font-bold text-foreground dark:text-white">
-                        {isAr ? "أضف الصور" : "Add Images"}
+                        Add Images
                       </span>
                     </div>
                     <p className="text-xs text-foreground/70 dark:text-white/70">
-                      {isAr ? "صور ملوّنة لكل مشهد من قصتك." : "Colorful illustrations for every scene."}
+                      Colorful illustrations for every scene.
                     </p>
                   </Link>
                   <Link
@@ -1702,11 +1698,11 @@ const AIStoryteller = () => {
                     <div className="flex items-center gap-2 mb-1">
                       <Volume2 className="h-5 w-5 text-indigo-500" />
                       <span className="font-bold text-foreground dark:text-white">
-                        {isAr ? "فعّل الصوت" : "Enable Audio"}
+                        Enable Audio
                       </span>
                     </div>
                     <p className="text-xs text-foreground/70 dark:text-white/70">
-                      {isAr ? "اسمع قصتك بصوت سارد جميل." : "Hear your story with a beautiful narrator."}
+                      Hear your story with a beautiful narrator.
                     </p>
                   </Link>
                 </div>
