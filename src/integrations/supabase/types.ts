@@ -3461,6 +3461,20 @@ export type Database = {
         Args: { _amount: number; _user_id: string }
         Returns: Json
       }
+      consume_user_credits: {
+        Args: {
+          p_amount: number
+          p_description?: string
+          p_reference_id?: string
+          p_type: string
+          p_user_id: string
+        }
+        Returns: {
+          message: string
+          new_balance: number
+          success: boolean
+        }[]
+      }
       expire_due_subscriptions: { Args: never; Returns: number }
       get_active_paddle_tier: { Args: { _user_id: string }; Returns: string }
       get_active_voice_profiles: {
@@ -3518,6 +3532,14 @@ export type Database = {
       }
       reset_monthly_credits: { Args: never; Returns: number }
       reset_monthly_illustration_credits: { Args: never; Returns: number }
+      upsert_pdf_story_media: {
+        Args: { p_metadata: Json; p_story_id: string; p_url: string }
+        Returns: {
+          id: string
+          status: Database["public"]["Enums"]["media_status"]
+          url: string
+        }[]
+      }
       user_daily_upload_bytes: { Args: { _user_id: string }; Returns: number }
     }
     Enums: {
