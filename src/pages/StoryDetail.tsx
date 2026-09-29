@@ -189,12 +189,10 @@ const StoryDetail = () => {
     );
   }
 
-  const isRtl = storyLang === "ar";
-
   const desc = getLocalized(story.description, storyLang);
 
   return (
-    <div className="animate-fade-in" dir={isRtl ? "rtl" : "ltr"}>
+    <div className="animate-fade-in" dir="ltr">
       <Seo
         title={`${currentTitle} — NajmaH`}
         description={desc}
