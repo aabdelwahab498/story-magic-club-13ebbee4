@@ -325,7 +325,7 @@ const CheckoutOrder = () => {
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="USD">USD ($)</SelectItem>
-                  <SelectItem value="EGP">EGP (ج.م)</SelectItem>
+                  <SelectItem value="EGP">EGP</SelectItem>
                   <SelectItem value="EUR">EUR (€)</SelectItem>
                 </SelectContent>
               </Select>

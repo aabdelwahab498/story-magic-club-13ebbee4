@@ -56,11 +56,11 @@ export async function registerServiceWorker() {
       // Defer the update — store it and surface a non-blocking toast.
       // Auto-applies on `story:ended` event, or the user can apply now.
       setPendingSwUpdate(wb);
-      toast("تحديث جديد متاح", {
+      toast("New update available", {
         description:
-          "سيتم تطبيق التحديث تلقائياً بعد انتهاء القصة الحالية، أو اضغط لتحديث الآن.",
+          "The update will apply after the current story ends, or update now.",
         action: {
-          label: "تحديث الآن",
+          label: "Update now",
           onClick: () => applyPendingSwUpdate(),
         },
         duration: 12000,

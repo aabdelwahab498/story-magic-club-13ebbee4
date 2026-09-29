@@ -109,8 +109,8 @@ export function NotificationBell() {
                 if (!m.open_url && !m.pdf_url) return null;
                 return (
                   <div className="flex gap-3 pl-4 text-xs font-semibold">
-                    {m.open_url && <Link to={m.open_url} className="text-primary underline" onClick={() => setOpen(false)}>فتح القصة</Link>}
-                    {m.pdf_url && <Link to={m.pdf_url} className="text-primary underline" onClick={() => setOpen(false)}>تنزيل PDF</Link>}
+                    {m.open_url && <Link to={m.open_url} className="text-primary underline" onClick={() => setOpen(false)}>Open story</Link>}
+                    {m.pdf_url && <Link to={m.pdf_url} className="text-primary underline" onClick={() => setOpen(false)}>Download PDF</Link>}
                   </div>
                 );
               })()}

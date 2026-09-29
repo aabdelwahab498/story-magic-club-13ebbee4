@@ -27,7 +27,7 @@ interface DownloadNowButtonProps {
 }
 
 /**
- * "نزّل الآن" — universal Download Now button shown on every story.
+ * Universal Download Now button shown on every story.
  * Gating happens on click:
  *   - Not logged in → redirect to /auth with return path.
  *   - Logged in but no PDF entitlement → redirect to /pricing.
@@ -141,7 +141,7 @@ export default function DownloadNowButton({
         <Download className="h-4 w-4" />
       )}
       {label ??
-        t("downloads.download_now", { defaultValue: "نزّل الآن" })}
+        t("downloads.download_now", { defaultValue: "Download now" })}
     </Button>
   );
 }
