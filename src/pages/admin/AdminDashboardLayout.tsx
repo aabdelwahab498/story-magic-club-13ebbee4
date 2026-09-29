@@ -30,6 +30,7 @@ import {
   ScrollText,
   Download,
   Wrench,
+  Brain,
 } from "lucide-react";
 import {
   Sidebar,
@@ -86,6 +87,7 @@ const navItems: Array<{
   { titleKey: "admin_dashboard.nav.ai_features", url: "/admin/dashboard/ai/features", icon: ToggleRight, gradient: "from-emerald-500 to-cyan-500", labelFallback: "Feature Toggles", permission: "manage_feature_toggles" },
   { titleKey: "admin_dashboard.nav.ai_limits", url: "/admin/dashboard/ai/limits", icon: Gauge, gradient: "from-amber-500 to-orange-500", labelFallback: "Usage Limits", permission: "manage_usage_limits" },
   { titleKey: "admin_dashboard.nav.ai_analytics", url: "/admin/dashboard/ai/analytics", icon: Activity, gradient: "from-sky-500 to-indigo-500", labelFallback: "AI Analytics", permission: "view_analytics" },
+  { titleKey: "admin_dashboard.nav.ai_learning", url: "/admin/dashboard/ai/learning-center", icon: Brain, gradient: "from-violet-500 to-sky-500", labelFallback: "AI Learning Center", permission: "admin_only" },
   { titleKey: "admin_dashboard.nav.ai_pdf", url: "/admin/dashboard/ai/pdf-templates", icon: FileType2, gradient: "from-rose-500 to-red-500", labelFallback: "PDF Templates", permission: "manage_pdf_templates" },
   { titleKey: "admin_dashboard.nav.ai_voices", url: "/admin/dashboard/ai/voices", icon: Volume2, gradient: "from-pink-500 to-rose-500", labelFallback: "Voice Profiles", permission: "manage_voices" },
   { titleKey: "admin_dashboard.nav.ai_rbac", url: "/admin/dashboard/ai/rbac", icon: ShieldCheck, gradient: "from-teal-500 to-emerald-500", labelFallback: "RBAC", permission: "manage_rbac" },
