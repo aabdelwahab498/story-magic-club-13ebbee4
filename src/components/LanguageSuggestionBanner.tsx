@@ -34,7 +34,8 @@ const LanguageSuggestionBanner = () => {
   };
 
   if (!show) return null;
-  const lang = SUPPORTED_LANGUAGES.find((l) => l.code === suggestedCode)!;
+  const lang = SUPPORTED_LANGUAGES.find((l) => l.code === suggestedCode);
+  if (!lang) return null;
 
   return (
     <div className="bg-primary/10 border-b border-primary/20 px-4 py-3">

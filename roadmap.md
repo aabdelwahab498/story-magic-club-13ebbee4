@@ -6,3 +6,5 @@
 - [x] Publish the repaired customer flow.
 - [x] Verify one real production story: 5 images, refresh persistence, and illustrated PDF.
 - [x] Backend Core Gemini 503 fix on release 034010a — patch delivered; VPS deploy by user.
+- [ ] Remove Arabic from all active website language choices and admin language fields.
+- [ ] Verify the five remaining languages and legacy Arabic preference fallback.

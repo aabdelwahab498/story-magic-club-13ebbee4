@@ -9,7 +9,6 @@ type Msg = { role: "user" | "assistant"; content: string };
 const CHAT_URL = `${env.supabaseUrl}/functions/v1/ai-assistant`;
 
 const LANG_OPTIONS = [
-  { code: "ar", label: "Arabic" },
   { code: "en", label: "English" },
   { code: "fr", label: "Français" },
   { code: "es", label: "Español" },
@@ -29,7 +28,7 @@ const AiAssistantButton = () => {
   const [loading, setLoading] = useState(false);
   const [lang, setLang] = useState<string>(i18n.language?.split("-")[0] || "en");
   const scrollRef = useRef<HTMLDivElement>(null);
-  const isRTL = i18n.dir() === "rtl";
+  const isRTL = false;
 
   useEffect(() => {
     const currentLang = i18n.language?.split("-")[0] || "en";

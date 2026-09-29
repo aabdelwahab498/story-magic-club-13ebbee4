@@ -12,7 +12,7 @@ const ChildProfile = () => {
   const { data: child, isLoading: isChildLoading, isError: isChildError } = useChild(id);
   const { data: stories = [], isLoading: isStoriesLoading } = useChildStories(id);
   
-  const currentLang = i18n.language?.startsWith("ar") ? "ar" : "en";
+  const currentLang = i18n.language || "en";
 
   if (isChildLoading) {
     return (
@@ -55,7 +55,7 @@ const ChildProfile = () => {
             </h1>
             <p className="text-lg text-muted-foreground mb-4 font-medium">
               {child.age ? `${child.age} ${t("family.years_old", "years old")} • ` : ""}
-              {child.language ? child.language.toUpperCase() : "EN"}
+               {child.language === "ar" ? "English" : (child.language?.toUpperCase() || "EN")}
             </p>
             
             {child.emotionalGoals && child.emotionalGoals.length > 0 && (
