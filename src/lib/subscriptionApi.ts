@@ -9,8 +9,8 @@ export type PaymentStatus = "pending" | "approved" | "rejected";
 export interface SubscriptionPlan {
   id: string;
   tier: PlanTier;
-  name: { ar?: string; en?: string };
-  description: { ar?: string; en?: string };
+  name: Record<string, string | undefined>;
+  description: Record<string, string | undefined>;
   price_egp: number;
   price_usd: number;
   monthly_story_limit: number;
@@ -19,7 +19,7 @@ export interface SubscriptionPlan {
   allow_illustrations: boolean;
   allow_pdf: boolean;
   allow_audio: boolean;
-  features: { ar?: string; en?: string }[];
+  features: Record<string, string | undefined>[];
   active: boolean;
   sort_order: number;
   paddle_price_id?: string | null;

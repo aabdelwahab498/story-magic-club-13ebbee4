@@ -19,16 +19,15 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-const tabs: { key: PaymentStatus | "all"; labelAr: string; labelEn: string }[] = [
-  { key: "pending", labelAr: "قيد المراجعة", labelEn: "Pending" },
-  { key: "approved", labelAr: "مقبول", labelEn: "Approved" },
-  { key: "rejected", labelAr: "مرفوض", labelEn: "Rejected" },
-  { key: "all", labelAr: "الكل", labelEn: "All" },
+const tabs: { key: PaymentStatus | "all"; label: string }[] = [
+  { key: "pending", label: "Pending" },
+  { key: "approved", label: "Approved" },
+  { key: "rejected", label: "Rejected" },
+  { key: "all", label: "All" },
 ];
 
 const AdminPaymentsPage = () => {
-  const { t, i18n } = useTranslation();
-  const isAr = i18n.language?.startsWith("ar");
+  const { t } = useTranslation();
   const { user } = useAuth();
   const qc = useQueryClient();
   const [tab, setTab] = useState<PaymentStatus | "all">("pending");
@@ -118,7 +117,7 @@ const AdminPaymentsPage = () => {
                 : "border-muted text-foreground"
             }`}
           >
-            {isAr ? tb.labelAr : tb.labelEn}
+            {tb.label}
           </button>
         ))}
       </div>

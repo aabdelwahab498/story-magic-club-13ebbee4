@@ -142,7 +142,7 @@ export default function AdminProductsPage() {
       if (activeFilter === "inactive" && p.active) return false;
       if (!search.trim()) return true;
       const q = search.toLowerCase();
-      const name = `${p.name?.en ?? ""} ${p.name?.ar ?? ""} ${p.sku ?? ""}`.toLowerCase();
+      const name = `${Object.values(p.name ?? {}).join(" ")} ${p.sku ?? ""}`.toLowerCase();
       return name.includes(q);
     });
   }, [products, search, activeFilter]);
@@ -539,13 +539,7 @@ function ProductEditDialog({ product, onCancel, onSave, saving }: EditProps) {
                     placeholder="https://…"
                     className="text-xs"
                   />
-                  <div className="grid grid-cols-2 gap-2">
-                    <Input
-                      value={item.label_ar ?? ""}
-                      onChange={(e) => updateGalleryAt(idx, { label_ar: e.target.value })}
-                      placeholder={t("admin_products.arabic_label", "Arabic label")}
-                      dir="rtl"
-                    />
+                  <div>
                     <Input
                       value={item.label_en ?? ""}
                       onChange={(e) => updateGalleryAt(idx, { label_en: e.target.value })}
@@ -594,7 +588,6 @@ function AddAttachment({
           onAdd({
             type: isImg ? "image" : "pdf",
             url,
-            label_ar: "",
             label_en: "",
           });
         }}

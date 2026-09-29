@@ -20,8 +20,7 @@ const tierColor: Record<string, string> = {
 };
 
 export default function AdminPlansPage() {
-  const { t, i18n } = useTranslation();
-  const isAr = i18n.language?.startsWith("ar");
+  const { t } = useTranslation();
   const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState<string | null>(null);
@@ -134,13 +133,13 @@ export default function AdminPlansPage() {
               <div className="flex items-center justify-between">
                 <h3 className="text-lg font-bold capitalize">{plan.tier}</h3>
                 <span className="text-xs font-semibold opacity-90">
-                  {(isAr ? plan.name?.ar : plan.name?.en) ?? plan.tier}
+                   {plan.name?.en ?? plan.tier}
                 </span>
               </div>
             </div>
 
             {/* Names */}
-            <div className="grid grid-cols-2 gap-3">
+            <div>
               <div>
                 <Label className="text-xs">Name (EN)</Label>
                 <Input
@@ -148,33 +147,16 @@ export default function AdminPlansPage() {
                   onChange={(e) => patch(plan.id, { name: { ...plan.name, en: e.target.value } })}
                 />
               </div>
-              <div>
-                <Label className="text-xs">Name (AR)</Label>
-                <Input
-                  dir="rtl"
-                  value={plan.name?.ar ?? ""}
-                  onChange={(e) => patch(plan.id, { name: { ...plan.name, ar: e.target.value } })}
-                />
-              </div>
             </div>
 
             {/* Descriptions */}
-            <div className="grid grid-cols-2 gap-3">
+            <div>
               <div>
                 <Label className="text-xs">Description (EN)</Label>
                 <Textarea
                   rows={2}
                   value={plan.description?.en ?? ""}
                   onChange={(e) => patch(plan.id, { description: { ...plan.description, en: e.target.value } })}
-                />
-              </div>
-              <div>
-                <Label className="text-xs">Description (AR)</Label>
-                <Textarea
-                  dir="rtl"
-                  rows={2}
-                  value={plan.description?.ar ?? ""}
-                  onChange={(e) => patch(plan.id, { description: { ...plan.description, ar: e.target.value } })}
                 />
               </div>
             </div>
@@ -269,28 +251,19 @@ export default function AdminPlansPage() {
                 <Label className="text-xs font-semibold">Features (shown on /pricing)</Label>
                 <Button
                   type="button" size="sm" variant="ghost"
-                  onClick={() => patch(plan.id, { features: [...(plan.features ?? []), { en: "", ar: "" }] })}
+                  onClick={() => patch(plan.id, { features: [...(plan.features ?? []), { en: "" }] })}
                 >
                   <Plus className="h-3.5 w-3.5 mr-1" /> Add
                 </Button>
               </div>
               {(plan.features ?? []).map((f, i) => (
-                <div key={i} className="grid grid-cols-[1fr_1fr_auto] gap-2 items-center">
+                <div key={i} className="grid grid-cols-[1fr_auto] gap-2 items-center">
                   <Input
                     placeholder="English"
                     value={f.en ?? ""}
                     onChange={(e) => {
                       const next = [...(plan.features ?? [])];
                       next[i] = { ...next[i], en: e.target.value };
-                      patch(plan.id, { features: next });
-                    }}
-                  />
-                  <Input
-                    dir="rtl" placeholder="عربي"
-                    value={f.ar ?? ""}
-                    onChange={(e) => {
-                      const next = [...(plan.features ?? [])];
-                      next[i] = { ...next[i], ar: e.target.value };
                       patch(plan.id, { features: next });
                     }}
                   />
