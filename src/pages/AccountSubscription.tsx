@@ -19,7 +19,6 @@ const statusBadge = (s: string, t: TFunction) => {
 
 const AccountSubscription = () => {
   const { t, i18n } = useTranslation();
-  const isAr = i18n.language?.startsWith("ar");
   const { user } = useAuth();
   const sub = useSubscription();
 
@@ -54,7 +53,7 @@ const AccountSubscription = () => {
             </p>
             <h2 className="text-3xl font-extrabold flex items-center gap-2">
               <Crown className="h-7 w-7 text-amber-500" />
-              {sub.plan?.name[isAr ? "ar" : "en"] ?? sub.tier}
+              {sub.plan?.name[i18n.language] ?? sub.plan?.name.en ?? sub.tier}
             </h2>
           </div>
           {sub.tier === "free" && (

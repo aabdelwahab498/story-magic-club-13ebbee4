@@ -224,7 +224,6 @@ export interface ProductGalleryItem {
   type: "pdf" | "image" | "video" | "link";
   url: string;
   label_en?: string;
-  label_ar?: string;
 }
 
 export interface ProductRecord {

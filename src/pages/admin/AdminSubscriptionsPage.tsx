@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { Loader2, CheckCircle2, XCircle, Clock, CreditCard, AlertCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -57,8 +56,6 @@ const StatusBadge = ({ status }: { status: string }) => {
 };
 
 const AdminSubscriptionsPage = () => {
-  const { i18n } = useTranslation();
-  const isAr = i18n.language?.startsWith("ar");
   const [tab, setTab] = useState<"subs" | "paddle" | "manual">("subs");
 
   const subsQ = useQuery({
@@ -103,9 +100,9 @@ const AdminSubscriptionsPage = () => {
   });
 
   const tabs: { key: typeof tab; label: string; icon: typeof CreditCard }[] = [
-    { key: "subs", label: isAr ? "الاشتراكات" : "Subscriptions", icon: CheckCircle2 },
-    { key: "paddle", label: isAr ? "أحداث Paddle" : "Paddle events", icon: CreditCard },
-    { key: "manual", label: isAr ? "محاولات الدفع المحلي" : "Local payment attempts", icon: Clock },
+    { key: "subs", label: "Subscriptions", icon: CheckCircle2 },
+    { key: "paddle", label: "Paddle events", icon: CreditCard },
+    { key: "manual", label: "Local payment attempts", icon: Clock },
   ];
 
   const counts = (() => {
@@ -122,21 +119,19 @@ const AdminSubscriptionsPage = () => {
     <div className="space-y-5">
       <header>
         <h1 className="text-2xl font-extrabold">
-          {isAr ? "حالة الاشتراكات والدفع" : "Subscriptions & Payments Status"}
+          Subscriptions & Payments Status
         </h1>
         <p className="text-sm text-muted-foreground">
-          {isAr
-            ? "تتبّع حالة كل اشتراك وسجل محاولات Paddle والوسائل المحلية مع أسباب الفشل."
-            : "Track every subscription and review Paddle and local payment attempts with failure reasons."}
+          Track every subscription and review Paddle and local payment attempts with failure reasons.
         </p>
       </header>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {[
-          { label: isAr ? "نشط" : "Active", value: counts.active, cls: "from-emerald-500 to-teal-500" },
-          { label: isAr ? "منتهي" : "Expired", value: counts.expired, cls: "from-slate-500 to-slate-700" },
-          { label: isAr ? "ملغي" : "Cancelled", value: counts.cancelled, cls: "from-rose-500 to-red-500" },
-          { label: isAr ? "تم استبداله" : "Superseded", value: counts.superseded, cls: "from-amber-500 to-orange-500" },
+          { label: "Active", value: counts.active, cls: "from-emerald-500 to-teal-500" },
+          { label: "Expired", value: counts.expired, cls: "from-slate-500 to-slate-700" },
+          { label: "Cancelled", value: counts.cancelled, cls: "from-rose-500 to-red-500" },
+          { label: "Superseded", value: counts.superseded, cls: "from-amber-500 to-orange-500" },
         ].map((c) => (
           <div key={c.label} className={`rounded-2xl p-4 text-white bg-gradient-to-br ${c.cls}`}>
             <p className="text-xs font-bold opacity-90">{c.label}</p>
@@ -170,12 +165,12 @@ const AdminSubscriptionsPage = () => {
           <table className="w-full text-sm">
             <thead className="bg-muted/50 text-xs uppercase">
               <tr>
-                <th className="text-start p-3">{isAr ? "تاريخ" : "Date"}</th>
-                <th className="text-start p-3">{isAr ? "المستخدم" : "User"}</th>
-                <th className="text-start p-3">{isAr ? "الخطة" : "Plan"}</th>
-                <th className="text-start p-3">{isAr ? "الحالة" : "Status"}</th>
-                <th className="text-start p-3">{isAr ? "الوسيلة" : "Method"}</th>
-                <th className="text-start p-3">{isAr ? "ينتهي في" : "Expires"}</th>
+                <th className="text-start p-3">Date</th>
+                <th className="text-start p-3">User</th>
+                <th className="text-start p-3">Plan</th>
+                <th className="text-start p-3">Status</th>
+                <th className="text-start p-3">Method</th>
+                <th className="text-start p-3">Expires</th>
               </tr>
             </thead>
             <tbody>
@@ -199,10 +194,10 @@ const AdminSubscriptionsPage = () => {
           <table className="w-full text-sm">
             <thead className="bg-muted/50 text-xs uppercase">
               <tr>
-                <th className="text-start p-3">{isAr ? "تاريخ" : "Date"}</th>
-                <th className="text-start p-3">{isAr ? "نوع الحدث" : "Event"}</th>
-                <th className="text-start p-3">{isAr ? "الحالة" : "Status"}</th>
-                <th className="text-start p-3">{isAr ? "سبب الفشل" : "Failure reason"}</th>
+                <th className="text-start p-3">Date</th>
+                <th className="text-start p-3">Event</th>
+                <th className="text-start p-3">Status</th>
+                <th className="text-start p-3">Failure reason</th>
               </tr>
             </thead>
             <tbody>
@@ -213,15 +208,15 @@ const AdminSubscriptionsPage = () => {
                   <td className="p-3">
                     {r.error ? (
                       <span className="inline-flex items-center gap-1 text-rose-600 font-bold text-xs">
-                        <XCircle className="h-3.5 w-3.5" /> {isAr ? "فشل" : "Failed"}
+                        <XCircle className="h-3.5 w-3.5" /> Failed
                       </span>
                     ) : r.processed_at ? (
                       <span className="inline-flex items-center gap-1 text-emerald-600 font-bold text-xs">
-                        <CheckCircle2 className="h-3.5 w-3.5" /> {isAr ? "تمت" : "Processed"}
+                        <CheckCircle2 className="h-3.5 w-3.5" /> Processed
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 text-amber-600 font-bold text-xs">
-                        <Clock className="h-3.5 w-3.5" /> {isAr ? "قيد المعالجة" : "Pending"}
+                        <Clock className="h-3.5 w-3.5" /> Pending
                       </span>
                     )}
                   </td>
@@ -244,13 +239,13 @@ const AdminSubscriptionsPage = () => {
           <table className="w-full text-sm">
             <thead className="bg-muted/50 text-xs uppercase">
               <tr>
-                <th className="text-start p-3">{isAr ? "تاريخ" : "Date"}</th>
-                <th className="text-start p-3">{isAr ? "المستخدم" : "User"}</th>
-                <th className="text-start p-3">{isAr ? "الخطة" : "Plan"}</th>
-                <th className="text-start p-3">{isAr ? "المبلغ" : "Amount"}</th>
-                <th className="text-start p-3">{isAr ? "الوسيلة" : "Method"}</th>
-                <th className="text-start p-3">{isAr ? "الحالة" : "Status"}</th>
-                <th className="text-start p-3">{isAr ? "ملاحظة المراجعة / سبب الرفض" : "Admin note / reject reason"}</th>
+                <th className="text-start p-3">Date</th>
+                <th className="text-start p-3">User</th>
+                <th className="text-start p-3">Plan</th>
+                <th className="text-start p-3">Amount</th>
+                <th className="text-start p-3">Method</th>
+                <th className="text-start p-3">Status</th>
+                <th className="text-start p-3">Admin note / reject reason</th>
               </tr>
             </thead>
             <tbody>

@@ -163,11 +163,10 @@ const AdminSidebar = () => {
 };
 
 export default function AdminDashboardLayout() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { isStaff, isAdmin, isEditor, loading, session } = useAuth();
   const { theme } = useTheme();
   const navigate = useNavigate();
-  const isAr = i18n.language?.startsWith("ar");
 
   // Enforce session timeout + remember-me + idle auto-logout for admin.
   useAdminSession();
@@ -212,7 +211,7 @@ export default function AdminDashboardLayout() {
       >
         {theme === "dark" && <div className="starry-sky fixed inset-0 -z-10" />}
         <AdminSidebar />
-        <div dir={isAr ? "rtl" : "ltr"} className="flex-1 flex flex-col min-w-0 relative z-10">
+        <div dir="ltr" className="flex-1 flex flex-col min-w-0 relative z-10">
           <header className="h-16 border-b-2 border-kids-softPurple/40 dark:border-primary/20 bg-white/80 dark:bg-card/70 backdrop-blur flex items-center gap-3 px-4 sticky top-0 z-20 shadow-soft">
             <SidebarTrigger className="hover:bg-kids-softPurple/50 dark:hover:bg-primary/10 rounded-full" />
             <Button

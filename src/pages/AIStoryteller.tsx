@@ -105,7 +105,6 @@ const AGE_STYLES: Record<string, { textScale: string; emoji: string }> = {
 const AIStoryteller = () => {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
-  const isAr = lang?.startsWith("ar");
   const { active: activeChild, children: myChildren = [] } = useActiveChild();
   const { user, isAdmin } = useAuth();
   const sub = useSubscription();
@@ -269,25 +268,14 @@ const AIStoryteller = () => {
     const focus = child.emotionalGoals && Array.isArray(child.emotionalGoals)
       ? (child.emotionalGoals as string[])
       : [];
-    // Auto-detect language from the custom prompt: if the user writes in
-    // Arabic (or another supported script) we override the UI locale so the
-    // story is produced in that language instead of the interface language.
     const trimmedPrompt = customPrompt.trim();
-    const detectPromptLang = (text: string): string | null => {
-      if (!text) return null;
-      if (/[\u0600-\u06FF]/.test(text)) return "ar";
-      // Latin-only heuristics for the other supported languages are unreliable
-      // for short prompts, so we only auto-switch on non-Latin scripts.
-      return null;
-    };
-    const effectiveLang = detectPromptLang(trimmedPrompt) ?? lang;
     return {
       childProfileId: child.id,
       childName: child.name || "the child",
       age: child.age ?? ageNum,
       theme: t(`ai.themes.${themeId}`),
       emotionalFocus: focus,
-      language: effectiveLang,
+      language: lang || "en",
       customPrompt: trimmedPrompt || undefined,
     };
   };
@@ -358,9 +346,6 @@ const AIStoryteller = () => {
       const childName = activeChild?.name ?? (t("page_ai_storyteller.hero", "Hero"));
       const themeLabel = t(`ai.themes.${themeId}`);
       const trimmedPrompt = customPrompt.trim();
-      // Auto-detect Arabic input so the story is written in the user's language,
-      // not the current UI locale.
-      const effectiveLang = /[\u0600-\u06FF]/.test(trimmedPrompt) ? "ar" : lang;
 
       // ── Step 1: Story text — pass the user's custom brief so the story
       // reflects their actual input instead of a generic demo.
@@ -368,7 +353,7 @@ const AIStoryteller = () => {
         childName,
         age: ageNum,
         theme: themeLabel,
-        language: effectiveLang,
+        language: lang || "en",
         customPrompt: trimmedPrompt || undefined,
       });
       stopProgressTimeline("done");
@@ -384,9 +369,7 @@ const AIStoryteller = () => {
       stopProgressTimeline("idle");
       if (e instanceof TrialRateLimitedError) {
         const mins = Math.max(1, Math.ceil(e.retryAfter / 60));
-        const msg = isAr
-          ? `التجربة موقوفة مؤقتاً للحماية ضد الإساءة. حاول بعد ~${mins} دقيقة، أو اشترك علشان توليد بلا حدود.`
-          : `Trial paused briefly to prevent abuse. Try again in ~${mins} min, or subscribe for unlimited stories.`;
+        const msg = `Trial paused briefly to prevent abuse. Try again in ~${mins} min, or subscribe for unlimited stories.`;
         toast.warning(msg);
         setLastError(msg);
       } else if (e instanceof TrialContentRejectedError) {
@@ -1684,13 +1667,11 @@ const AIStoryteller = () => {
                 <div className="flex items-center gap-2 mb-2">
                   <Crown className="h-5 w-5 text-amber-500" />
                   <h3 className="font-extrabold text-foreground dark:text-white">
-                    {isAr ? "تحب تنشر قصتك وتحصل على نسختك؟" : "Want to publish your story and get your copy?"}
+                    Want to publish your story and get your copy?
                   </h3>
                 </div>
                 <p className="text-sm text-foreground/80 dark:text-white/80 mb-4">
-                  {isAr
-                    ? "اشترك علشان تضيف الميزة اللي تحبها — صور ملوّنة للقصة أو سرد صوتي بصوت ساحر. اختار واحدة وكمّل."
-                    : "Subscribe to add the feature you love — colorful illustrations or a magical voice narration. Pick one to continue."}
+                  Subscribe to add the feature you love — colorful illustrations or a magical voice narration. Pick one to continue.
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <Link
@@ -1700,11 +1681,11 @@ const AIStoryteller = () => {
                     <div className="flex items-center gap-2 mb-1">
                       <Wand2 className="h-5 w-5 text-pink-500" />
                       <span className="font-bold text-foreground dark:text-white">
-                        {isAr ? "أضف الصور" : "Add Images"}
+                        Add Images
                       </span>
                     </div>
                     <p className="text-xs text-foreground/70 dark:text-white/70">
-                      {isAr ? "صور ملوّنة لكل مشهد من قصتك." : "Colorful illustrations for every scene."}
+                      Colorful illustrations for every scene.
                     </p>
                   </Link>
                   <Link
@@ -1714,11 +1695,11 @@ const AIStoryteller = () => {
                     <div className="flex items-center gap-2 mb-1">
                       <Volume2 className="h-5 w-5 text-indigo-500" />
                       <span className="font-bold text-foreground dark:text-white">
-                        {isAr ? "فعّل الصوت" : "Enable Audio"}
+                        Enable Audio
                       </span>
                     </div>
                     <p className="text-xs text-foreground/70 dark:text-white/70">
-                      {isAr ? "اسمع قصتك بصوت سارد جميل." : "Hear your story with a beautiful narrator."}
+                      Hear your story with a beautiful narrator.
                     </p>
                   </Link>
                 </div>

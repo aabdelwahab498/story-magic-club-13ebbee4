@@ -28,7 +28,6 @@ export interface WrittenStory {
 
 const LANG_NAMES: Record<string, string> = {
   en: "English",
-  ar: "Arabic",
   de: "German",
   fr: "French",
   it: "Italian",

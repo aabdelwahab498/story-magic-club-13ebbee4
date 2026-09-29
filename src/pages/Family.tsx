@@ -16,8 +16,8 @@ import {
   useActiveChildId,
 } from "@/lib/childProfilesApi";
 import { useAuth } from "@/hooks/useAuth";
+import { SUPPORTED_LANGUAGES } from "@/i18n/config";
 
-const LANGS = ["en", "ar", "fr", "es", "de", "it"] as const;
 const FOCUS_OPTIONS = [
   "anger", "jealousy", "shyness", "fear", "sadness", "rejection",
   "courage", "kindness", "patience", "confidence",
@@ -182,9 +182,9 @@ const Family = () => {
               onChange={(e) => setLanguage(e.target.value)}
               className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm"
             >
-              {LANGS.map((l) => (
-                <option key={l} value={l}>
-                  {l.toUpperCase()}
+              {SUPPORTED_LANGUAGES.map((supportedLanguage) => (
+                <option key={supportedLanguage.code} value={supportedLanguage.code}>
+                  {supportedLanguage.nativeName}
                 </option>
               ))}
             </select>
@@ -250,7 +250,7 @@ const Family = () => {
                     <p className="font-bold truncate text-kids-midnight hover:text-primary transition-colors">{c.name}</p>
                     <p className="text-xs text-muted-foreground mt-0.5">
                       {c.age ? `${c.age} • ` : ""}
-                      {c.language ? c.language.toUpperCase() : ""}
+                      {SUPPORTED_LANGUAGES.find((supportedLanguage) => supportedLanguage.code === c.language)?.nativeName ?? "English"}
                     </p>
                   </Link>
                 </div>

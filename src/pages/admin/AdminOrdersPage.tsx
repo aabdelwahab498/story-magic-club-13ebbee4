@@ -70,19 +70,18 @@ type NotificationRow = {
 
 type TabKey = "paid" | "unfulfilled" | "to_ship" | "shipped" | "delivered" | "pending" | "all";
 
-const tabs: { key: TabKey; ar: string; en: string }[] = [
-  { key: "paid",        ar: "مدفوع (Paddle)",   en: "Paid (Paddle)" },
-  { key: "unfulfilled", ar: "بانتظار الموافقة", en: "Awaiting approval" },
-  { key: "to_ship",     ar: "جاهز للشحن",       en: "Ready to ship" },
-  { key: "shipped",     ar: "مُشحن",            en: "Shipped" },
-  { key: "delivered",   ar: "تم التسليم",       en: "Delivered" },
-  { key: "pending",     ar: "قيد الدفع",        en: "Pending payment" },
-  { key: "all",         ar: "الكل",             en: "All" },
+const tabs: { key: TabKey; label: string }[] = [
+  { key: "paid", label: "Paid (Paddle)" },
+  { key: "unfulfilled", label: "Awaiting approval" },
+  { key: "to_ship", label: "Ready to ship" },
+  { key: "shipped", label: "Shipped" },
+  { key: "delivered", label: "Delivered" },
+  { key: "pending", label: "Pending payment" },
+  { key: "all", label: "All" },
 ];
 
 const AdminOrdersPage = () => {
   const { t, i18n } = useTranslation();
-  const isAr = i18n.language?.startsWith("ar");
   const { user } = useAuth();
   const qc = useQueryClient();
   const [tab, setTab] = useState<TabKey>("paid");
@@ -295,7 +294,7 @@ const AdminOrdersPage = () => {
                 : "border-muted text-foreground"
             }`}
           >
-            {isAr ? tb.ar : tb.en}
+            {tb.label}
           </button>
         ))}
       </div>

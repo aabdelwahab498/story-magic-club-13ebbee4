@@ -41,7 +41,6 @@ export const MOCK_STORIES: MockStory[] = [
     id: "mock-story-1",
     title: {
       en: "The Brave Little Star",
-      ar: "النجمة الشجاعة الصغيرة",
       de: "Der mutige kleine Stern",
       fr: "La petite étoile courageuse",
       it: "La piccola stella coraggiosa",
@@ -49,7 +48,6 @@ export const MOCK_STORIES: MockStory[] = [
     },
     description: {
       en: "A tiny star learns courage on a magical night.",
-      ar: "نجمة صغيرة تتعلم الشجاعة في ليلة سحرية.",
       de: "Ein winziger Stern lernt in einer magischen Nacht Mut.",
       fr: "Une petite étoile apprend le courage par une nuit magique.",
       it: "Una piccola stella impara il coraggio in una notte magica.",
@@ -72,7 +70,6 @@ export const MOCK_STORIES: MockStory[] = [
     id: "mock-story-2",
     title: {
       en: "Luna and the Moon Garden",
-      ar: "لونا وحديقة القمر",
       de: "Luna und der Mondgarten",
       fr: "Luna et le jardin de la lune",
       it: "Luna e il giardino della luna",
@@ -96,7 +93,6 @@ export const MOCK_STORIES: MockStory[] = [
     id: "mock-story-3",
     title: {
       en: "The Sleepy Dragon",
-      ar: "التنين النائم",
       de: "Der schläfrige Drache",
       fr: "Le dragon endormi",
       it: "Il drago assonnato",
@@ -121,7 +117,6 @@ export const MOCK_VIDEOS: MockVideo[] = [
     id: "mock-video-1",
     title: {
       en: "Twinkle Twinkle Lullaby",
-      ar: "أغنية النجمة الوامضة",
       de: "Funkel funkel kleiner Stern",
       fr: "Brille petite étoile",
       it: "Brilla brilla stellina",
@@ -143,7 +138,6 @@ export const MOCK_VIDEOS: MockVideo[] = [
     id: "mock-video-2",
     title: {
       en: "Counting with Stars",
-      ar: "العد مع النجوم",
       de: "Zählen mit Sternen",
       fr: "Compter avec les étoiles",
       it: "Contare con le stelle",
@@ -168,7 +162,7 @@ export const MOCK_STATS = {
   publishedStories: MOCK_STORIES.filter((s) => s.published).length,
   totalVideos: MOCK_VIDEOS.length,
   publishedVideos: MOCK_VIDEOS.filter((v) => v.published).length,
-  activeLanguages: 6,
+  activeLanguages: 5,
   totalViews:
     MOCK_STORIES.reduce((s, x) => s + x.views, 0) +
     MOCK_VIDEOS.reduce((s, x) => s + x.views, 0),

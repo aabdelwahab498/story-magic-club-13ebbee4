@@ -102,7 +102,6 @@ export default function AdminBlogPage() {
   const [editing, setEditing] = useState<BlogPostRecord | null>(null);
   const [tagInput, setTagInput] = useState("");
   const [deleteId, setDeleteId] = useState<string | null>(null);
-  const isAr = i18n.language?.startsWith("ar");
 
   useEffect(() => {
     let cancelled = false;
@@ -121,7 +120,7 @@ export default function AdminBlogPage() {
     return () => {
       cancelled = true;
     };
-  }, [isAr, t]);
+  }, [t]);
 
   const filtered = useMemo(() => {
     return posts.filter((p) => {

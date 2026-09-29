@@ -25,19 +25,19 @@ export default function OfflineBanner() {
         <WifiOff className="h-5 w-5 shrink-0 mt-0.5" aria-hidden />
         <div className="flex-1">
           <p className="font-bold">
-            {t("offline.title", "أنت غير متصل بالإنترنت")}
+            {t("offline.title", "You are offline")}
           </p>
           <p className="opacity-90">
             {t(
               "offline.description",
-              "يمكنك تصفّح القصص والصور والصوت التي زرتها سابقاً. الميزات التي تحتاج اتصالاً (توليد قصة جديدة، تسجيل الدخول، الدفع) ستعود عند رجوع الاتصال.",
+              "Previously visited stories and media remain available. Online features return when your connection is restored.",
             )}
           </p>
           <Link
             to="/offline"
             className="inline-block mt-1 font-bold underline underline-offset-2 hover:no-underline"
           >
-            {t("offline.view_available", "عرض المحتوى المتاح بدون إنترنت ←")}
+            {t("offline.view_available", "View offline content →")}
           </Link>
         </div>
         <button

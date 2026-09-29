@@ -25,7 +25,7 @@ import { moderateText } from "../_shared/moderation.ts";
 import { checkRateLimits, rateLimitResponse } from "../_shared/rateLimit.ts";
 import { localBlueprint, localStory } from "../_shared/sel/localFallback.ts";
 
-const ALLOWED_LANGS = new Set(["en", "ar", "de", "fr", "it", "es"]);
+const ALLOWED_LANGS = new Set(["en", "de", "fr", "it", "es"]);
 const TRIAL_PAGES = 3;
 
 const str = (v: unknown, max: number) =>
@@ -156,7 +156,7 @@ async function handle(req: Request): Promise<Response> {
   let childName = "";
   let theme = "";
   let age = NaN;
-  let language = "ar";
+  let language = "en";
   let customPrompt = "";
   let effectiveFingerprint = `req:${requestId}`;
 
@@ -167,13 +167,13 @@ async function handle(req: Request): Promise<Response> {
     age = Number(raw.age);
     customPrompt = str(raw.customPrompt, 8000); // ~1000 words
     const fingerprint = str(raw.fingerprint, 128);
-    language = (str(raw.language, 5).toLowerCase() || "ar");
+    language = (str(raw.language, 5).toLowerCase() || "en");
 
     if (!childName || !theme || !Number.isFinite(age) || age < 3 || age > 12) {
       await logEvent({ stage: "validation_failed", errorCode: "invalid_input" });
       return json({
         error: "missing_or_invalid_fields",
-        message: "اكتب اسم الطفل وموضوع القصة وعمر صحيح (3-12).",
+        message: "Enter the child's name, story theme, and a valid age (3-12).",
       }, 400, corsHeaders);
     }
     effectiveFingerprint = fingerprint && fingerprint.length >= 8 ? fingerprint : `ipfp:${ip}`;

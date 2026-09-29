@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight, Loader2, Pause, Volume2, Languages, BookMarked } from "lucide-react";
+import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight, Loader2, Pause, Volume2, BookMarked } from "lucide-react";
 import { getLocalized, type Multilingual } from "@/lib/multilingual";
 import { toast } from "sonner";
 import NarratorPicker from "@/components/NarratorPicker";
@@ -34,13 +34,13 @@ export interface DBStory {
   category: string | null;
 }
 
-type StoryLang = "en" | "ar";
+type StoryLang = "en" | "de" | "fr" | "it" | "es";
 
-/** Split a story body into N chapter chunks. Prefers "Chapter N" / "الفصل N" markers, otherwise paragraphs. */
+/** Split a story body into N chapter chunks. Prefers chapter markers, otherwise paragraphs. */
 function splitIntoChapters(text: string, count: number): string[] {
   if (!text || count <= 0) return [];
   // Try chapter markers first
-  const markerRegex = /(?=^\s*(?:Chapter|الفصل)\s+\d+)/gmi;
+  const markerRegex = /(?=^\s*Chapter\s+\d+)/gmi;
   const byMarker = text.split(markerRegex).map((s) => s.trim()).filter(Boolean);
   let chunks = byMarker.length > 1 ? byMarker : text.split(/\n\s*\n/).map((s) => s.trim()).filter(Boolean);
   if (chunks.length === 0) chunks = [text];
@@ -64,7 +64,9 @@ const StoryDetail = () => {
   const { id } = useParams<{ id: string }>();
   const { t, i18n } = useTranslation();
   const { data: story, isLoading: loading } = useStory(id);
-  const [storyLang, setStoryLang] = useState<StoryLang>(() => (i18n.language?.startsWith("ar") ? "ar" : "en"));
+  const storyLang = (["en", "de", "fr", "it", "es"].includes(i18n.language)
+    ? i18n.language
+    : "en") as StoryLang;
   const [narrator, setNarrator] = useState<NarratorId>(DEFAULT_NARRATOR);
   const [chapterIdx, setChapterIdx] = useState(0);
   const [narrating, setNarrating] = useState(false);
@@ -84,15 +86,12 @@ const StoryDetail = () => {
   const chapterCount = gallery.length || 0;
 
   const chaptersByLang = useMemo(() => {
-    if (!story) return { en: [] as string[], ar: [] as string[] };
+    if (!story) return [] as string[];
     const count = chapterCount || 1;
-    return {
-      en: splitIntoChapters(story.content?.en || "", count),
-      ar: splitIntoChapters(story.content?.ar || "", count),
-    };
-  }, [story, chapterCount]);
+    return splitIntoChapters(getLocalized(story.content, storyLang), count);
+  }, [story, chapterCount, storyLang]);
 
-  const chapters = chaptersByLang[storyLang] || [];
+  const chapters = chaptersByLang;
   const safeIdx = Math.min(chapterIdx, Math.max(0, chapterCount - 1));
   const currentImage = gallery[safeIdx];
   const currentText = chapters[safeIdx] || "";
@@ -168,12 +167,6 @@ const StoryDetail = () => {
     }
   };
 
-  const switchLang = (next: StoryLang) => {
-    if (next === storyLang) return;
-    stopNarration();
-    setStoryLang(next);
-  };
-
   const goChapter = (i: number) => {
     stopNarration();
     setChapterIdx(Math.max(0, Math.min(chapterCount - 1, i)));
@@ -196,12 +189,10 @@ const StoryDetail = () => {
     );
   }
 
-  const isRtl = storyLang === "ar";
-
   const desc = getLocalized(story.description, storyLang);
 
   return (
-    <div className="animate-fade-in" dir={isRtl ? "rtl" : "ltr"}>
+    <div className="animate-fade-in" dir="ltr">
       <Seo
         title={`${currentTitle} — NajmaH`}
         description={desc}
@@ -253,27 +244,6 @@ const StoryDetail = () => {
                 <BookOpen className="h-3.5 w-3.5" />
                 {chapterCount} {t("stories.chapters", "chapters")}
               </span>
-            </div>
-
-            {/* Language toggle */}
-            <div className="mb-4">
-              <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground mb-2 inline-flex items-center gap-1">
-                <Languages className="h-3.5 w-3.5" />
-                {t("stories.story_language", "Story language")}
-              </p>
-              <div className="inline-flex rounded-full border border-border p-1 bg-muted/50">
-                {(["en", "ar"] as StoryLang[]).map((l) => (
-                  <button
-                    key={l}
-                    onClick={() => switchLang(l)}
-                    className={`px-4 py-1.5 rounded-full text-sm font-bold transition-colors ${
-                      storyLang === l ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    {l === "en" ? "English" : "Arabic"}
-                  </button>
-                ))}
-              </div>
             </div>
 
             {/* Narrator picker */}

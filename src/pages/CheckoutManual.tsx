@@ -84,9 +84,7 @@ const buildMethods = (
 ];
 
 const CheckoutManual = () => {
-  const { t, i18n } = useTranslation();
-  const lang = i18n.language?.startsWith("ar") ? "ar" : "en";
-  const isAr = lang === "ar";
+  const { t } = useTranslation();
   const [params] = useSearchParams();
   const planTier = (params.get("plan") as PlanTier) || "family";
   const initialCurrency = (params.get("currency") as Currency) || "EGP";
@@ -265,7 +263,7 @@ const CheckoutManual = () => {
         </h1>
         <p className="text-muted-foreground text-sm">
           {t("page_checkout_manual.plan_label", "{{name}} plan", {
-            name: plan.name.en ?? plan.name.ar,
+            name: plan.name.en ?? plan.tier,
           })}
         </p>
       </header>
@@ -327,9 +325,9 @@ const CheckoutManual = () => {
               </div>
             ))}
         </div>
-        {(isAr ? settingsQ.data.instructions_ar : settingsQ.data.instructions_en) && (
+        {settingsQ.data.instructions_en && (
           <p className="text-xs text-muted-foreground whitespace-pre-line">
-            {isAr ? settingsQ.data.instructions_ar : settingsQ.data.instructions_en}
+            {settingsQ.data.instructions_en}
           </p>
         )}
       </section>
