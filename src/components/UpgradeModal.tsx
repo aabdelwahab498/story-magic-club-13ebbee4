@@ -26,7 +26,6 @@ interface UpgradeModalProps {
  */
 const UpgradeModal = ({ open, onOpenChange, reason }: UpgradeModalProps) => {
   const { t, i18n } = useTranslation();
-  const isAr = i18n.language?.startsWith("ar");
   
 
   const { data: plans } = usePlans(open);
@@ -35,11 +34,11 @@ const UpgradeModal = ({ open, onOpenChange, reason }: UpgradeModalProps) => {
     .filter((p) => p.price_usd > 0)
     .sort((a, b) => a.price_usd - b.price_usd);
 
-  const featureLabels: Record<string, { ar: string; en: string }> = {
-    "STORY_GENERATION": { ar: "توليد القصص", en: "Story Generation" },
-    "ILLUSTRATION_GENERATION": { ar: "رسم شخصيات", en: "AI Illustrations" },
-    "PDF_EXPORT": { ar: "تصدير PDF", en: "PDF Export" },
-    "AUDIO_NARRATION": { ar: "نطق صوتي", en: "HD Narration" }
+  const featureLabels: Record<string, string> = {
+    STORY_GENERATION: "Story Generation",
+    ILLUSTRATION_GENERATION: "AI Illustrations",
+    PDF_EXPORT: "PDF Export",
+    AUDIO_NARRATION: "HD Narration",
   };
 
   return (
@@ -73,7 +72,7 @@ const UpgradeModal = ({ open, onOpenChange, reason }: UpgradeModalProps) => {
                 <div className="flex items-center justify-between">
                   <h3 className="font-bold capitalize flex items-center gap-1.5">
                     <Sparkles className="h-4 w-4 text-primary" />
-                    {p.name?.[isAr ? "ar" : "en"] ?? p.slug}
+                    {p.name?.[i18n.language] ?? p.name?.en ?? p.slug}
                   </h3>
                   <span className="text-sm font-bold text-primary">
                     ${p.price_usd}/mo
@@ -94,7 +93,7 @@ const UpgradeModal = ({ open, onOpenChange, reason }: UpgradeModalProps) => {
                   {p.features.map(f => (
                     <li key={f} className="flex items-center gap-1.5">
                       <Check className="h-3 w-3 text-emerald-500" />
-                      {featureLabels[f]?.[isAr ? "ar" : "en"] || f}
+                      {featureLabels[f] || f}
                     </li>
                   ))}
                   {(p.slug === "PRO_CREATOR" || p.slug === "ELITE_PUBLISHER") && (

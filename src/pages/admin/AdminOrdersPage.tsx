@@ -81,7 +81,7 @@ const tabs: { key: TabKey; label: string }[] = [
 ];
 
 const AdminOrdersPage = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { user } = useAuth();
   const qc = useQueryClient();
   const [tab, setTab] = useState<TabKey>("paid");

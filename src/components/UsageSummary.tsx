@@ -11,8 +11,7 @@ import { getLocalized } from "@/lib/multilingual";
 export const UsageSummary = () => {
   const { user } = useAuth();
   const { plan, tier, loading, storiesUsedThisMonth } = useSubscription();
-  const { i18n } = useTranslation();
-  const isAr = i18n.language?.startsWith("ar");
+  const { i18n, t } = useTranslation();
 
   if (!user) return null;
 
@@ -29,12 +28,12 @@ export const UsageSummary = () => {
   return (
     <div className="p-3 text-sm">
       <div className="font-bold text-xs uppercase tracking-wide opacity-60 mb-2">
-        {isAr ? "استخدامك هذا الشهر" : "Usage This Month"} - {getLocalized(plan?.name, i18n.language) || tier}
+        {t("usage.monthly", "Usage This Month")} - {getLocalized(plan?.name, i18n.language) || tier}
       </div>
 
       <div className="space-y-3">
         <div className="flex justify-between items-center">
-          <span>{isAr ? "القصص" : "Stories"}:</span>
+          <span>{t("usage.stories", "Stories")}:</span>
           <span className="font-semibold">
             {storiesUsedThisMonth} / {limitStories === null ? "∞" : limitStories}
           </span>

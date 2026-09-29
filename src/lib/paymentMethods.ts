@@ -166,8 +166,6 @@ export const detectCountry = (): string => {
   try {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
     if (tz.includes("Cairo") || tz.includes("Africa/Cairo")) return "EG";
-    const lang = navigator.language || "";
-    if (lang.toLowerCase().startsWith("ar")) return "EG";
   } catch { /* ignore */ }
   return "US";
 };

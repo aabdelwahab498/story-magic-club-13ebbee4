@@ -24,15 +24,15 @@ export const blogPosts: BlogPost[] = [
     date: "2026-04-10",
     image: img("1512820790803-83ca734da794"),
     title: {
-      en: "Najmah launches a brand new Arabic stories collection ✨",
+      en: "Najmah launches a brand new stories collection ✨",
       ar: "نجمة تطلق مجموعة قصص عربية جديدة كلياً ✨",
     },
     excerpt: {
-      en: "Twelve magical bedtime stories, fully narrated in Arabic, are now live on the platform.",
+      en: "Twelve magical bedtime stories are now live on the platform.",
       ar: "اثنتا عشرة قصة سحرية لما قبل النوم، مسرودة بالكامل بالعربية، متاحة الآن على المنصة.",
     },
     content: {
-      en: "We are thrilled to share that our Arabic stories collection just went live! Twelve hand-crafted bedtime tales, fully narrated by warm voices, are ready to spark your child's imagination. Each story is paired with a beautiful illustration and gentle background music for the perfect bedtime experience.",
+      en: "We are thrilled to share that our newest stories collection just went live! Twelve hand-crafted bedtime tales, narrated by warm voices, are ready to spark your child's imagination. Each story is paired with a beautiful illustration and gentle background music for the perfect bedtime experience.",
       ar: "يسعدنا أن نعلن عن إطلاق مجموعتنا الجديدة من القصص العربية! اثنتا عشرة قصة لما قبل النوم، مصممة بعناية ومسرودة بأصوات دافئة، جاهزة لإشعال خيال طفلك. كل قصة مصحوبة برسوم توضيحية جميلة وموسيقى هادئة لتجربة نوم مثالية.",
     },
   },
@@ -108,7 +108,7 @@ export const blogPosts: BlogPost[] = [
       ar: "نجمة تتحدث الآن ست لغات — الفرنسية هي أحدث إضافة.",
     },
     content: {
-      en: "We're expanding! French now joins our language family alongside Arabic, English, German, Italian, and Spanish. Every story in our library is being translated and re-narrated by native speakers.",
+      en: "We're expanding! French joins our language family alongside English, German, Italian, and Spanish. Every story in our library is being translated and re-narrated by native speakers.",
       ar: "نحن نتوسع! انضمت الفرنسية الآن إلى عائلة لغاتنا بجانب العربية والإنجليزية والألمانية والإيطالية والإسبانية. كل قصة في مكتبتنا تُترجم ويُعاد سردها بأصوات الناطقين الأصليين.",
     },
   },
