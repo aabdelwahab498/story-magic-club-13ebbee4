@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import najmahLogoFull from "@/assets/najmah-logo-full.webp";
+import najmahLogoFull from "@/assets/najmah-logo-full.png";
 import SocialMediaIcons from "./SocialMediaIcons";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
 
