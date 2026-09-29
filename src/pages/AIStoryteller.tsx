@@ -105,7 +105,6 @@ const AGE_STYLES: Record<string, { textScale: string; emoji: string }> = {
 const AIStoryteller = () => {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
-  const isAr = lang?.startsWith("ar");
   const { active: activeChild, children: myChildren = [] } = useActiveChild();
   const { user, isAdmin } = useAuth();
   const sub = useSubscription();
@@ -269,25 +268,14 @@ const AIStoryteller = () => {
     const focus = child.emotionalGoals && Array.isArray(child.emotionalGoals)
       ? (child.emotionalGoals as string[])
       : [];
-    // Auto-detect language from the custom prompt: if the user writes in
-    // Arabic (or another supported script) we override the UI locale so the
-    // story is produced in that language instead of the interface language.
     const trimmedPrompt = customPrompt.trim();
-    const detectPromptLang = (text: string): string | null => {
-      if (!text) return null;
-      if (/[\u0600-\u06FF]/.test(text)) return "ar";
-      // Latin-only heuristics for the other supported languages are unreliable
-      // for short prompts, so we only auto-switch on non-Latin scripts.
-      return null;
-    };
-    const effectiveLang = detectPromptLang(trimmedPrompt) ?? lang;
     return {
       childProfileId: child.id,
       childName: child.name || "the child",
       age: child.age ?? ageNum,
       theme: t(`ai.themes.${themeId}`),
       emotionalFocus: focus,
-      language: effectiveLang,
+      language: lang || "en",
       customPrompt: trimmedPrompt || undefined,
     };
   };
@@ -368,7 +356,7 @@ const AIStoryteller = () => {
         childName,
         age: ageNum,
         theme: themeLabel,
-        language: effectiveLang,
+        language: lang || "en",
         customPrompt: trimmedPrompt || undefined,
       });
       stopProgressTimeline("done");

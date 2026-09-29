@@ -9,7 +9,6 @@ import { usePlans } from "@/lib/plansApi";
 
 const Pricing = () => {
   const { t, i18n } = useTranslation();
-  const isAr = i18n.language?.startsWith("ar");
   const navigate = useNavigate();
   const { user } = useAuth();
   const { plan: currentPlanSlug } = useSubscription();
@@ -30,12 +29,12 @@ const Pricing = () => {
     navigate(target);
   };
 
-  const featureLabels: Record<string, { ar: string; en: string }> = {
-    "STORY_GENERATION": { ar: "توليد القصص بالذكاء الاصطناعي", en: "AI Story Generation" },
-    "ILLUSTRATION_GENERATION": { ar: "رسم شخصيات ومشاهد", en: "Character & Scene Illustrations" },
-    "PDF_EXPORT": { ar: "تصدير القصة ككتاب PDF", en: "Export as PDF Book" },
-    "REGENERATE_ILLUSTRATION": { ar: "إعادة رسم الصفحات", en: "Regenerate Pages" },
-    "AUDIO_NARRATION": { ar: "رواية صوتية للقصة", en: "Audio Narration" }
+  const featureLabels: Record<string, string> = {
+    STORY_GENERATION: "AI Story Generation",
+    ILLUSTRATION_GENERATION: "Character & Scene Illustrations",
+    PDF_EXPORT: "Export as PDF Book",
+    REGENERATE_ILLUSTRATION: "Regenerate Pages",
+    AUDIO_NARRATION: "Audio Narration",
   };
 
   return (
@@ -48,7 +47,7 @@ const Pricing = () => {
           {t("page_pricing.simple_fair_pricing", "Simple, fair pricing")}
         </h1>
         <p className="text-base text-muted-foreground max-w-2xl mx-auto">
-          {isAr ? "اكتشف عالم القصص مع باقات نَجْمَة التي تناسب احتياجات طفلك." : "Discover the world of stories with Najmah plans tailored for your child."}
+          {t("page_pricing.subtitle", "Discover the world of stories with Najmah plans tailored for your child.")}
         </p>
       </header>
 
@@ -97,11 +96,11 @@ const Pricing = () => {
                     <Star className="h-6 w-6 text-primary" />
                   )}
                   <h2 className="text-2xl font-extrabold">
-                    {plan.name[isAr ? "ar" : "en"] || plan.slug}
+                    {plan.name[i18n.language] || plan.name.en || plan.slug}
                   </h2>
                 </div>
                 <p className="text-sm text-muted-foreground mb-4 min-h-[1.5rem]">
-                  {plan.description?.[isAr ? "ar" : "en"]}
+                  {plan.description?.[i18n.language] || plan.description?.en}
                 </p>
                 <div className="flex items-baseline gap-1 mb-4">
                   <span className="text-2xl font-bold text-primary">$</span>
@@ -121,7 +120,7 @@ const Pricing = () => {
                           <span>
                             {value === null 
                               ? t("page_pricing.unlimited_stories", "Unlimited stories") 
-                              : isAr ? `${value} قصة شهرياً` : `${value} stories/month`}
+                              : `${value} stories/month`}
                           </span>
                         </li>
                       );
@@ -131,7 +130,7 @@ const Pricing = () => {
                         <li key={key} className="flex items-start gap-2 text-sm">
                           <Check className="h-5 w-5 text-primary shrink-0 mt-0.5" />
                           <span>
-                             {isAr ? `${value} رسمة توضيحية شهرياً` : `${value} illustrations/month`}
+                             {`${value} illustrations/month`}
                           </span>
                         </li>
                       );
@@ -143,7 +142,7 @@ const Pricing = () => {
                   {plan.features.map((f, i) => (
                     <li key={i} className="flex items-start gap-2 text-sm">
                       <Check className="h-5 w-5 text-primary shrink-0 mt-0.5" />
-                      <span>{featureLabels[f]?.[isAr ? "ar" : "en"] || f}</span>
+                      <span>{featureLabels[f] || f}</span>
                     </li>
                   ))}
                 </ul>
@@ -162,8 +161,6 @@ const Pricing = () => {
                     ? t("page_pricing.current_plan", "Current plan")
                     : isFree
                     ? t("page_pricing.start_free", "Start free")
-                    : isAr
-                    ? "اشترك الآن"
                     : t("page_pricing.subscribe_now", "Subscribe now")}
                 </button>
               </article>
@@ -175,12 +172,10 @@ const Pricing = () => {
       <p className="mt-8 max-w-2xl mx-auto text-center text-sm text-muted-foreground flex items-start justify-center gap-2">
         <ShieldCheck className="h-4 w-4 mt-0.5 shrink-0 text-primary" />
         <span>
-          {isAr
-            ? "الدفع حاليًا يتم عبر إنستاباي أو فودافون كاش أو باي أونير أو تحويل بنكي: ترفع إثبات الدفع ويُفعّل اشتراكك بعد المراجعة."
-            : t(
-                "page_pricing.manual_payment_note",
-                "Payments are handled via InstaPay, Vodafone Cash, Payoneer or bank transfer: upload your payment proof and your plan is activated after review.",
-              )}
+          {t(
+            "page_pricing.manual_payment_note",
+            "Payments are handled via InstaPay, Vodafone Cash, Payoneer or bank transfer: upload your payment proof and your plan is activated after review.",
+          )}
         </span>
       </p>
     </div>
