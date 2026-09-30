@@ -4,7 +4,7 @@
  * `paymentSettingsApi`, which reports "not connected" until Backend Core exists.
  * No gateway secrets are requested or stored in the browser.
  */
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { ArrowDown, ArrowUp, Building2, Copy, CreditCard, Eye, Landmark, PlugZap, Settings2, TriangleAlert, Wallet } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -298,7 +298,7 @@ export default function PaymentMethodsSettings() {
                 <dt className="text-muted-foreground">Connection</dt><dd data-testid="connection-status">{statusLabel(m.connection)}</dd>
                 {m.webhook && (<><dt className="text-muted-foreground">Webhook</dt><dd>{statusLabel(m.webhook)}</dd></>)}
                 <dt className="text-muted-foreground">Last check</dt><dd>{m.lastCheckAt ?? "Not reported"}</dd>
-                {m.gatewayFeatures?.map((g) => (<><dt key={g.label} className="text-muted-foreground">{g.label}</dt><dd>{g.available === null ? "Not reported" : g.available ? "Available" : "Unavailable"}</dd></>))}
+                {m.gatewayFeatures?.map((g) => (<Fragment key={g.label}><dt className="text-muted-foreground">{g.label}</dt><dd>{g.available === null ? "Not reported" : g.available ? "Available" : "Unavailable"}</dd></Fragment>))}
               </dl>
               {m.type === "future_gateway" ? (
                 <ConnectionRequired text="Not supported yet — requires a new backend integration" />

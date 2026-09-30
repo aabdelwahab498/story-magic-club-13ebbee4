@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import PaymentMethodsSettings from "@/components/admin/commerce/PaymentMethodsSettings";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
@@ -478,6 +479,7 @@ export default function AdminCommerceHubPage() {
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="customers">Customers</TabsTrigger>
           <TabsTrigger value="payments">Payments</TabsTrigger>
+          <TabsTrigger value="payment-methods">Payment Methods &amp; Settings</TabsTrigger>
           <TabsTrigger value="orders">Orders &amp; Fulfillment</TabsTrigger>
           <TabsTrigger value="subscriptions">Subscriptions</TabsTrigger>
           <TabsTrigger value="courses">Course Access</TabsTrigger>
@@ -497,6 +499,7 @@ export default function AdminCommerceHubPage() {
           />
         </TabsContent>
         <TabsContent value="payments"><OrdersTab paymentsOnly /></TabsContent>
+        <TabsContent value="payment-methods"><PaymentMethodsSettings /></TabsContent>
         <TabsContent value="orders"><OrdersTab /></TabsContent>
         <TabsContent value="subscriptions"><SubscriptionsTab /></TabsContent>
         <TabsContent value="courses"><CoursesTab /></TabsContent>
