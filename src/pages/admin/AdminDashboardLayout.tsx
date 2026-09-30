@@ -72,6 +72,7 @@ const navItems: Array<{
   { titleKey: "admin_dashboard.nav.videos", url: "/admin/dashboard/videos", icon: Video, gradient: "from-kids-blue to-accent", labelFallback: "Videos", permission: "manage_videos" },
   { titleKey: "admin_dashboard.nav.blog", url: "/admin/dashboard/blog", icon: FileText, gradient: "from-kids-purple to-kids-pink", labelFallback: "Blog", permission: "manage_blog" },
   { titleKey: "admin_dashboard.nav.products", url: "/admin/dashboard/products", icon: ShoppingBag, gradient: "from-amber-400 to-orange-500", labelFallback: "Products", permission: "manage_products" },
+  { titleKey: "admin_dashboard.nav.commerce", url: "/admin/dashboard/commerce", icon: Package, gradient: "from-emerald-500 to-sky-500", labelFallback: "Commerce & Fulfillment", permission: "admin_only" },
   { titleKey: "admin_dashboard.nav.orders", url: "/admin/dashboard/orders", icon: Package, gradient: "from-rose-500 to-orange-500", labelFallback: "Orders", permission: "manage_orders" },
   { titleKey: "admin_dashboard.nav.payments", url: "/admin/dashboard/payments", icon: CreditCard, gradient: "from-emerald-500 to-teal-500", labelFallback: "Payments", permission: "manage_payments" },
   { titleKey: "admin_dashboard.nav.subscriptions", url: "/admin/dashboard/subscriptions", icon: Activity, gradient: "from-teal-500 to-cyan-500", labelFallback: "Subscriptions Status", permission: "manage_payments" },

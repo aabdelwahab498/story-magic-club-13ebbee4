@@ -74,6 +74,7 @@ const AdminAuditLogsPage = lazy(() => import("./pages/admin/AdminAuditLogsPage")
 const AdminDownloadsPage = lazy(() => import("./pages/admin/AdminDownloadsPage"));
 const AdminN8nIntegrationPage = lazy(() => import("./pages/admin/AdminN8nIntegrationPage"));
 const AdminAiLearningCenterPage = lazy(() => import("./pages/admin/AdminAiLearningCenterPage"));
+const AdminCommerceHubPage = lazy(() => import("./pages/admin/AdminCommerceHubPage"));
 const CheckoutManual = lazy(() => import("./pages/CheckoutManual"));
 const IllustrateHarness = lazy(() => import("./pages/test/IllustrateHarness"));
 const CheckoutOrder = lazy(() => import("./pages/CheckoutOrder"));
@@ -193,6 +194,7 @@ const App = () => (
                       <Route path="plans" element={<AdminPlansPage />} />
                       <Route path="products" element={<AdminProductsPage />} />
                       <Route path="orders" element={<AdminOrdersPage />} />
+                      <Route path="commerce" element={<PermissionGuard adminOnly sectionLabel="Commerce & Fulfillment"><AdminCommerceHubPage /></PermissionGuard>} />
                       <Route path="webhook-logs" element={<AdminWebhookLogsPage />} />
                       <Route path="payment-logs" element={<AdminPaymentLogsPage />} />
                       <Route path="contact-inbox" element={<AdminContactInboxPage />} />
