@@ -130,36 +130,6 @@ function Pill({ tone, children }: { tone: string; children: React.ReactNode }) {
   return <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-bold capitalize ${tone}`}>{children}</span>;
 }
 
-/* ---------- Overview ---------- */
-
-function OverviewTab() {
-  const q = useQuery({ queryKey: ["commerce", "overview"], queryFn: adminCommerceApi.getOverview, retry: false });
-  const d = q.data;
-  const kpis: Array<[string, number | undefined, string]> = [
-    ["Payments to verify", d?.paymentsToVerify, "payments"],
-    ["Approved, awaiting delivery", d?.approvedAwaitingDelivery, "orders"],
-    ["Fulfillment errors", d?.fulfillmentErrors, "orders"],
-    ["Active subscriptions", d?.activeSubscriptions, "subscriptions"],
-    ["Quota exhausted", d?.quotaExhausted, "subscriptions"],
-    ["Expiring soon", d?.expiringSoon, "subscriptions"],
-    ["Course orders", d?.courseOrders, "courses"],
-    ["Failed notifications", d?.failedNotifications, "audit"],
-  ];
-  return (
-    <QueryState q={q} what="Commerce overview">
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        {kpis.map(([k, v]) => (
-          <div key={k} className="rounded-2xl border-2 border-muted bg-card p-4">
-            <p className="text-xs text-muted-foreground font-semibold">{k}</p>
-            <p className="text-2xl font-extrabold">{v ?? "—"}</p>
-          </div>
-        ))}
-      </div>
-      {d && <p className="text-xs text-muted-foreground mt-2">Last synced {new Date(d.lastSyncedAt).toLocaleString()}</p>}
-    </QueryState>
-  );
-}
-
 /* ---------- Orders & Fulfillment ---------- */
 
 export function OrderDetail({ order, onChanged }: { order: CommerceOrder; onChanged?: () => void }) {
