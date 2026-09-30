@@ -4,10 +4,13 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Users, Crown, Image as ImageIcon, BookOpen, DollarSign, Loader2 } from "lucide-react";
 import { adminApi } from "@/api/admin.api";
 import { toast } from "sonner";
+import CommerceControlCenter from "@/components/admin/commerce/CommerceControlCenter";
+import { useAuth } from "@/hooks/useAuth";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
 
 export default function AdminDashboard() {
   useTranslation();
+  const { isAdmin } = useAuth();
   const [loading, setLoading] = useState(true);
   const [overviewData, setOverviewData] = useState<any>(null);
 
@@ -32,15 +35,30 @@ export default function AdminDashboard() {
     return () => { mounted = false; };
   }, []);
 
-  if (loading) {
+  const header = (
+    <>
+      <div>
+        <h1 className="text-3xl font-bold">Admin SaaS Dashboard</h1>
+        <p className="text-muted-foreground mt-1">Monetization & Operations Overview</p>
+      </div>
+      {isAdmin && <CommerceControlCenter />}
+    </>
+  );
+
+  if (loading || !overviewData) {
     return (
-      <div className="flex items-center justify-center min-h-[50vh]">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      <div className="space-y-6 max-w-7xl mx-auto">
+        {header}
+        {loading ? (
+          <div className="flex items-center justify-center py-12">
+            <Loader2 className="w-8 h-8 animate-spin text-primary" />
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">Dashboard metrics are not available right now.</p>
+        )}
       </div>
     );
   }
-
-  if (!overviewData) return null;
 
   const { users, subscriptions, revenue, usage, costs } = overviewData;
 
@@ -68,10 +86,7 @@ export default function AdminDashboard() {
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
-      <div>
-        <h1 className="text-3xl font-bold">Admin SaaS Dashboard</h1>
-        <p className="text-muted-foreground mt-1">Monetization & Operations Overview</p>
-      </div>
+      {header}
 
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
         {kpis.map((kpi, idx) => (
