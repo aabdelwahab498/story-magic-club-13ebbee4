@@ -137,7 +137,52 @@ export const COMMERCE_ENDPOINTS = {
   listEntitlements: { key: "listEntitlements", method: "GET", path: "/admin/commerce/entitlements", implemented: false },
   audit: { key: "audit", method: "GET", path: "/admin/commerce/audit", implemented: false },
   resendNotification: { key: "resendNotification", method: "POST", path: "/admin/commerce/notifications/:id/resend", implemented: false },
+  searchCustomers: { key: "searchCustomers", method: "GET", path: "/admin/commerce/customers?q=", implemented: false },
+  customerDetail: { key: "customerDetail", method: "GET", path: "/admin/commerce/customers/:id", implemented: false },
+  activateSubscription: { key: "activateSubscription", method: "POST", path: "/admin/commerce/customers/:id/subscription/activate", implemented: false },
+  adjustSubscription: { key: "adjustSubscription", method: "POST", path: "/admin/commerce/customers/:id/subscription/:action", implemented: false },
+  grantCourse: { key: "grantCourse", method: "POST", path: "/admin/commerce/customers/:id/entitlements", implemented: false },
+  revokeCourse: { key: "revokeCourse", method: "POST", path: "/admin/commerce/entitlements/:id/revoke", implemented: false },
+  listInvitations: { key: "listInvitations", method: "GET", path: "/admin/commerce/invitations", implemented: false },
+  sendInvitation: { key: "sendInvitation", method: "POST", path: "/admin/commerce/invitations", implemented: false },
+  resendInvitation: { key: "resendInvitation", method: "POST", path: "/admin/commerce/invitations/:id/resend", implemented: false },
+  sendEmail: { key: "sendEmail", method: "POST", path: "/admin/commerce/customers/:id/emails", implemented: false },
 } as const satisfies Record<string, EndpointContract>;
+
+export type InvitationStatus = "not_sent" | "sent" | "delivered" | "claimed" | "failed" | "expired";
+export type GrantReason =
+  | "paid_order"
+  | "complimentary"
+  | "promotion"
+  | "support_compensation"
+  | "manual_verified_payment"
+  | "administrative_correction"
+  | "other";
+export type SubscriptionAction = "add_quota" | "extend" | "suspend" | "reinstate" | "renew";
+export type EmailKind = "payment_confirmation" | "activation" | "course_access" | "account_invitation" | "resend_last";
+
+export interface CustomerSummary {
+  id: string;
+  name: string | null;
+  email: string;
+  accountStatus: "active" | "no_account" | "suspended";
+  currentPlan: string | null;
+  storiesRemaining: number | null;
+  storiesLimit: number | null;
+  ownedCourses: number;
+  lastPaymentStatus: PaymentReviewStatus | null;
+  invitationStatus: InvitationStatus;
+}
+
+export interface CustomerInvitation {
+  id: string;
+  email: string;
+  relatedOrderReference: string | null;
+  servicesWaiting: string[];
+  sentAt: string | null;
+  status: InvitationStatus;
+}
+
 
 export class CommerceNotConnectedError extends Error {
   readonly endpoint: EndpointContract;
