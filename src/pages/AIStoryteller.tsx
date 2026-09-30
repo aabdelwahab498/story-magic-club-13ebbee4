@@ -616,7 +616,7 @@ const AIStoryteller = () => {
   useEffect(() => {
     if (pendingFiredRef.current) return;
     if (!user || sub.loading) return;
-    if (!sub.canAudio || sub.tier === "free") return;
+    if (!sub.canAudio) return;
     let pending: { idea?: string; narrator?: string; ts?: number } | null = null;
     try {
       const raw = localStorage.getItem("pending-story-idea");
