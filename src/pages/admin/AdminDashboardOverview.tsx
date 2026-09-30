@@ -10,6 +10,8 @@ import { getLocalized } from "@/lib/multilingual";
 import { ADMIN_LANGUAGES } from "@/lib/adminConstants";
 import { toast } from "sonner";
 import BlogReviewSection from "@/components/admin/BlogReviewSection";
+import CommerceControlCenter from "@/components/admin/commerce/CommerceControlCenter";
+import { useAuth } from "@/hooks/useAuth";
 
 interface DashboardStats {
   totalStories: number;
@@ -22,6 +24,7 @@ interface DashboardStats {
 
 export default function AdminDashboardOverview() {
   const { t, i18n } = useTranslation();
+  const { isAdmin } = useAuth();
   const { isMock } = useAdminDataSource();
   const [loading, setLoading] = useState(false);
   const [stats, setStats] = useState<DashboardStats>({
@@ -151,6 +154,8 @@ export default function AdminDashboardOverview() {
           {isMock ? t("admin_dashboard.overview.using_mock") : "Live data"}
         </Badge>
       </div>
+
+      {isAdmin && <CommerceControlCenter />}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {statCards.map((s, i) => (
