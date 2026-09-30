@@ -74,6 +74,7 @@ const navItems: Array<{
   { titleKey: "admin_dashboard.nav.blog", url: "/admin/dashboard/blog", icon: FileText, gradient: "from-kids-purple to-kids-pink", labelFallback: "Blog", permission: "manage_blog" },
   { titleKey: "admin_dashboard.nav.products", url: "/admin/dashboard/products", icon: ShoppingBag, gradient: "from-amber-400 to-orange-500", labelFallback: "Products", permission: "manage_products" },
   { titleKey: "admin_dashboard.nav.commerce", url: "/admin/dashboard/commerce", icon: PackageCheck, gradient: "from-emerald-500 to-sky-500", labelFallback: "Commerce & Fulfillment", permission: "admin_only" },
+  { titleKey: "admin_dashboard.nav.payment_methods", url: "/admin/dashboard/commerce?tab=payment-methods", icon: Wallet, gradient: "from-amber-500 to-emerald-500", labelFallback: "Payment Methods", permission: "admin_only" },
   { titleKey: "admin_dashboard.nav.orders", url: "/admin/dashboard/orders", icon: Package, gradient: "from-rose-500 to-orange-500", labelFallback: "Orders", permission: "manage_orders" },
   { titleKey: "admin_dashboard.nav.payments", url: "/admin/dashboard/payments", icon: CreditCard, gradient: "from-emerald-500 to-teal-500", labelFallback: "Payments", permission: "manage_payments" },
   { titleKey: "admin_dashboard.nav.subscriptions", url: "/admin/dashboard/subscriptions", icon: Activity, gradient: "from-teal-500 to-cyan-500", labelFallback: "Subscriptions Status", permission: "manage_payments" },
@@ -132,10 +133,13 @@ const AdminSidebar = () => {
           <SidebarGroupContent>
             <SidebarMenu className="gap-1.5">
               {visibleItems.map((item) => {
-                const active =
-                  location.pathname === item.url ||
-                  (item.url !== "/admin/dashboard" &&
-                    location.pathname.startsWith(item.url));
+                const [itemPath, itemQuery] = item.url.split("?");
+                const onPaymentMethods = new URLSearchParams(location.search).get("tab") === "payment-methods";
+                const active = itemQuery
+                  ? location.pathname === itemPath && location.search.includes(itemQuery)
+                  : (location.pathname === itemPath ||
+                      (itemPath !== "/admin/dashboard" && location.pathname.startsWith(itemPath))) &&
+                    !(itemPath === "/admin/dashboard/commerce" && onPaymentMethods);
                 return (
                   <SidebarMenuItem key={item.url}>
                     <SidebarMenuButton
