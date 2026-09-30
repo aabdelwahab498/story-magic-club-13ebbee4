@@ -539,17 +539,17 @@ export default function AdminCommerceHubPage() {
       {wizard === "subscription" && (
         <ActivateSubscriptionWizard
           open
-          onOpenChange={(o) => !o && setWizard(null)}
+          onOpenChange={(o) => !o && closeAction()}
           initialCustomer={wizardCustomer}
           onInvite={openInvite}
-          onReviewPayments={() => setTab("payments")}
+          onReviewPayments={() => update({ tab: "payments", action: null })}
         />
       )}
       {wizard === "course" && (
-        <GiveCourseWizard open onOpenChange={(o) => !o && setWizard(null)} initialCustomer={wizardCustomer} onInvite={openInvite} />
+        <GiveCourseWizard open onOpenChange={(o) => !o && closeAction()} initialCustomer={wizardCustomer} onInvite={openInvite} />
       )}
-      {wizard === "manual" && <ManualServiceWizard open onOpenChange={(o) => !o && setWizard(null)} onInvite={openInvite} />}
-      {invite && <InvitationDialog open email={invite.email} onOpenChange={(o) => !o && setInvite(null)} />}
+      {wizard === "manual" && <ManualServiceWizard open onOpenChange={(o) => !o && closeAction()} onInvite={openInvite} />}
+      {inviteFromUrl && <InvitationDialog open email={inviteEmail} onOpenChange={(o) => { if (!o) { setInviteEmail(""); closeAction(); } }} />}
       <CustomerProfileSheet
         customer={profile}
         onOpenChange={(o) => !o && setProfile(null)}
