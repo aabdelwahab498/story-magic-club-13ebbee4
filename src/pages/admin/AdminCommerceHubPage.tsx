@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import PaymentMethodsSettings from "@/components/admin/commerce/PaymentMethodsSettings";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -441,7 +441,8 @@ function ExistingTools() {
 }
 
 export default function AdminCommerceHubPage() {
-  const [tab, setTab] = useState("overview");
+  const [params] = useSearchParams();
+  const [tab, setTab] = useState(params.get("tab") ?? "overview");
   const [wizard, setWizard] = useState<null | "subscription" | "course" | "manual">(null);
   const [wizardCustomer, setWizardCustomer] = useState<ChosenCustomer | null>(null);
   const [invite, setInvite] = useState<{ email: string } | null>(null);
