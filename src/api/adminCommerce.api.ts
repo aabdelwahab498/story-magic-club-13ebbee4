@@ -239,3 +239,41 @@ export const adminCommerceApi = {
     call<CourseEntitlement[]>(COMMERCE_ENDPOINTS.listEntitlements, COMMERCE_ENDPOINTS.listEntitlements.path),
   listAudit: () => call<CommerceAuditEvent[]>(COMMERCE_ENDPOINTS.audit, COMMERCE_ENDPOINTS.audit.path),
 };
+
+/** Service-distribution actions. All unconnected — they throw without network. */
+export const adminDistributionApi = {
+  searchCustomers: (q: string) =>
+    call<CustomerSummary[]>(COMMERCE_ENDPOINTS.searchCustomers, `/admin/commerce/customers?q=${encodeURIComponent(q)}`),
+  customerDetail: (id: string) =>
+    call<CustomerSummary>(COMMERCE_ENDPOINTS.customerDetail, `/admin/commerce/customers/${id}`),
+  activateSubscription: (customerEmail: string, planId: string) =>
+    call<unknown>(COMMERCE_ENDPOINTS.activateSubscription, `/admin/commerce/customers/${encodeURIComponent(customerEmail)}/subscription/activate`, {
+      method: "POST",
+      body: JSON.stringify({ planId }),
+    }),
+  adjustSubscription: (customerEmail: string, action: SubscriptionAction, note?: string) =>
+    call<unknown>(COMMERCE_ENDPOINTS.adjustSubscription, `/admin/commerce/customers/${encodeURIComponent(customerEmail)}/subscription/${action}`, {
+      method: "POST",
+      body: JSON.stringify({ note }),
+    }),
+  grantCourse: (customerEmail: string, productId: string, reason: GrantReason, note?: string, orderReference?: string) =>
+    call<unknown>(COMMERCE_ENDPOINTS.grantCourse, `/admin/commerce/customers/${encodeURIComponent(customerEmail)}/entitlements`, {
+      method: "POST",
+      body: JSON.stringify({ productId, reason, note, orderReference }),
+    }),
+  revokeCourse: (entitlementId: string) =>
+    call<unknown>(COMMERCE_ENDPOINTS.revokeCourse, `/admin/commerce/entitlements/${entitlementId}/revoke`, { method: "POST" }),
+  listInvitations: () => call<CustomerInvitation[]>(COMMERCE_ENDPOINTS.listInvitations, COMMERCE_ENDPOINTS.listInvitations.path),
+  sendInvitation: (email: string) =>
+    call<unknown>(COMMERCE_ENDPOINTS.sendInvitation, COMMERCE_ENDPOINTS.sendInvitation.path, {
+      method: "POST",
+      body: JSON.stringify({ email }),
+    }),
+  resendInvitation: (id: string) =>
+    call<unknown>(COMMERCE_ENDPOINTS.resendInvitation, `/admin/commerce/invitations/${id}/resend`, { method: "POST" }),
+  sendEmail: (customerEmail: string, kind: EmailKind) =>
+    call<unknown>(COMMERCE_ENDPOINTS.sendEmail, `/admin/commerce/customers/${encodeURIComponent(customerEmail)}/emails`, {
+      method: "POST",
+      body: JSON.stringify({ kind }),
+    }),
+};
