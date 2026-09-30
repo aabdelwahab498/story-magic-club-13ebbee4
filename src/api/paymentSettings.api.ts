@@ -5,7 +5,7 @@
  * without touching the network. No gateway secrets are ever held here; the
  * frontend only handles safe display metadata and backend-reported status.
  */
-import { apiClient } from "@/api/client";
+import { apiClient } from "./client";
 import { CommerceNotConnectedError, type EndpointContract } from "@/api/adminCommerce.api";
 
 export type MethodKind = "manual" | "gateway";
@@ -55,9 +55,9 @@ export interface PaymentMethodConfig {
 
 export const PAYMENT_SETTINGS_ENDPOINTS = {
   list: { key: "listPaymentMethods", method: "GET", path: "/admin/commerce/payment-methods", implemented: false },
-  update: { key: "updatePaymentMethod", method: "PUT", path: "/admin/commerce/payment-methods/:id", implemented: false },
+  update: { key: "updatePaymentMethod", method: "PATCH", path: "/admin/commerce/payment-methods/:id", implemented: false },
   toggle: { key: "togglePaymentMethod", method: "POST", path: "/admin/commerce/payment-methods/:id/:enable|disable", implemented: false },
-  reorder: { key: "reorderPaymentMethods", method: "PUT", path: "/admin/commerce/payment-methods/order", implemented: false },
+  reorder: { key: "reorderPaymentMethods", method: "PATCH", path: "/admin/commerce/payment-methods/order", implemented: false },
   testConnection: { key: "testGateway", method: "POST", path: "/admin/commerce/payment-methods/:id/test", implemented: false },
   checkoutMethods: { key: "checkoutMethods", method: "GET", path: "/commerce/checkout/payment-methods?amount=&currency=&country=&productType=", implemented: false },
   paymentStats: { key: "paymentStats", method: "GET", path: "/admin/commerce/payments/stats", implemented: false },
@@ -72,10 +72,10 @@ const E = PAYMENT_SETTINGS_ENDPOINTS;
 export const paymentSettingsApi = {
   list: () => call<PaymentMethodConfig[]>(E.list, E.list.path),
   update: (cfg: PaymentMethodConfig) =>
-    call<PaymentMethodConfig>(E.update, `/admin/commerce/payment-methods/${cfg.id}`, { method: "PUT", body: JSON.stringify(cfg) }),
+    call<PaymentMethodConfig>(E.update, `/admin/commerce/payment-methods/${cfg.id}`, { method: "PATCH", body: JSON.stringify(cfg) }),
   toggle: (id: string, enable: boolean) =>
     call<void>(E.toggle, `/admin/commerce/payment-methods/${id}/${enable ? "enable" : "disable"}`, { method: "POST" }),
-  reorder: (ids: string[]) => call<void>(E.reorder, E.reorder.path, { method: "PUT", body: JSON.stringify({ ids }) }),
+  reorder: (ids: string[]) => call<void>(E.reorder, E.reorder.path, { method: "PATCH", body: JSON.stringify({ ids }) }),
   testConnection: (id: string) => call<{ ok: boolean }>(E.testConnection, `/admin/commerce/payment-methods/${id}/test`, { method: "POST" }),
 };
 
