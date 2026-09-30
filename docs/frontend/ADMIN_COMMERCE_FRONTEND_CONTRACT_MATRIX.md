@@ -49,3 +49,16 @@ Frontend client: `src/api/adminCommerce.api.ts` — every entry `implemented: fa
 | List invitations | GET `/admin/commerce/invitations` |
 | Send / resend invitation (server creates token + email) | POST `/admin/commerce/invitations`, `/:id/resend` |
 | Send customer email (payment, activation, course, invite, resend last) | POST `/admin/commerce/customers/:id/emails` |
+
+## V3 — Payment Methods & Settings (frontend only, all `implemented: false`)
+Source: `src/api/paymentSettings.api.ts`.
+| Endpoint | Purpose |
+|---|---|
+| GET /admin/commerce/payment-methods | Methods + backend-reported connection/webhook/last-check status |
+| PATCH /admin/commerce/payment-methods/:id | Save safe display config & receiving bank accounts (audited) |
+| POST /admin/commerce/payment-methods/:id/enable\|disable | Toggle (audited; existing orders untouched) |
+| PATCH /admin/commerce/payment-methods/order | Display order |
+| POST /admin/commerce/payment-methods/:id/test | Gateway test connection (button shown only when implemented) |
+| GET /commerce/checkout/payment-methods?amount&currency&country&productType | Customer checkout: enabled+supported methods only |
+| GET /admin/commerce/payments/stats | Operational counts incl. ACH awaiting settlement, discrepancies, refunds |
+Security: Paymob/Paddle secrets provisioned server-side only; backend issues order references and checkout/invoice URLs; redirects are not proof of payment; ACH not confirmed on initiation; existing payments keep the account snapshot they were issued; Owner/Admin RBAC; all changes logged by Backend Core.

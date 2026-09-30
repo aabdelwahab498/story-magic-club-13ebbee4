@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import PaymentMethodsSettings from "@/components/admin/commerce/PaymentMethodsSettings";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
@@ -440,7 +441,8 @@ function ExistingTools() {
 }
 
 export default function AdminCommerceHubPage() {
-  const [tab, setTab] = useState("overview");
+  const [params] = useSearchParams();
+  const [tab, setTab] = useState(params.get("tab") ?? "overview");
   const [wizard, setWizard] = useState<null | "subscription" | "course" | "manual">(null);
   const [wizardCustomer, setWizardCustomer] = useState<ChosenCustomer | null>(null);
   const [invite, setInvite] = useState<{ email: string } | null>(null);
@@ -478,6 +480,7 @@ export default function AdminCommerceHubPage() {
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="customers">Customers</TabsTrigger>
           <TabsTrigger value="payments">Payments</TabsTrigger>
+          <TabsTrigger value="payment-methods">Payment Methods &amp; Settings</TabsTrigger>
           <TabsTrigger value="orders">Orders &amp; Fulfillment</TabsTrigger>
           <TabsTrigger value="subscriptions">Subscriptions</TabsTrigger>
           <TabsTrigger value="courses">Course Access</TabsTrigger>
@@ -497,6 +500,7 @@ export default function AdminCommerceHubPage() {
           />
         </TabsContent>
         <TabsContent value="payments"><OrdersTab paymentsOnly /></TabsContent>
+        <TabsContent value="payment-methods"><PaymentMethodsSettings /></TabsContent>
         <TabsContent value="orders"><OrdersTab /></TabsContent>
         <TabsContent value="subscriptions"><SubscriptionsTab /></TabsContent>
         <TabsContent value="courses"><CoursesTab /></TabsContent>
