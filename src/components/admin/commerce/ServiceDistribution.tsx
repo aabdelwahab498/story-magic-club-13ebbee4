@@ -11,7 +11,6 @@ import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   BookOpen,
-  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   CreditCard,
@@ -1146,4 +1145,3 @@ export function OperationalCards() {
   );
 }
 
-export { CheckCircle2 };
