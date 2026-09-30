@@ -133,10 +133,13 @@ const AdminSidebar = () => {
           <SidebarGroupContent>
             <SidebarMenu className="gap-1.5">
               {visibleItems.map((item) => {
-                const active =
-                  location.pathname === item.url ||
-                  (item.url !== "/admin/dashboard" &&
-                    location.pathname.startsWith(item.url));
+                const [itemPath, itemQuery] = item.url.split("?");
+                const onPaymentMethods = new URLSearchParams(location.search).get("tab") === "payment-methods";
+                const active = itemQuery
+                  ? location.pathname === itemPath && location.search.includes(itemQuery)
+                  : (location.pathname === itemPath ||
+                      (itemPath !== "/admin/dashboard" && location.pathname.startsWith(itemPath))) &&
+                    !(itemPath === "/admin/dashboard/commerce" && onPaymentMethods);
                 return (
                   <SidebarMenuItem key={item.url}>
                     <SidebarMenuButton
