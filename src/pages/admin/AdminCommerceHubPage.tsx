@@ -39,6 +39,20 @@ import {
   type FulfillmentResult,
   type PaymentReviewStatus,
 } from "@/api/adminCommerce.api";
+import type { CustomerSummary } from "@/api/adminCommerce.api";
+import {
+  ActivateSubscriptionWizard,
+  CustomerProfileSheet,
+  CustomerSearch,
+  GiveCourseWizard,
+  InvitationCenter,
+  InvitationDialog,
+  ManualServiceWizard,
+  OperationalCards,
+  QuickActions,
+  type ChosenCustomer,
+  type QuickActionKey,
+} from "@/components/admin/commerce/ServiceDistribution";
 
 /* ---------- shared bits ---------- */
 
@@ -114,36 +128,6 @@ const label = (s: string) => s.replace(/_/g, " ");
 
 function Pill({ tone, children }: { tone: string; children: React.ReactNode }) {
   return <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-bold capitalize ${tone}`}>{children}</span>;
-}
-
-/* ---------- Overview ---------- */
-
-function OverviewTab() {
-  const q = useQuery({ queryKey: ["commerce", "overview"], queryFn: adminCommerceApi.getOverview, retry: false });
-  const d = q.data;
-  const kpis: Array<[string, number | undefined, string]> = [
-    ["Payments to verify", d?.paymentsToVerify, "payments"],
-    ["Approved, awaiting delivery", d?.approvedAwaitingDelivery, "orders"],
-    ["Fulfillment errors", d?.fulfillmentErrors, "orders"],
-    ["Active subscriptions", d?.activeSubscriptions, "subscriptions"],
-    ["Quota exhausted", d?.quotaExhausted, "subscriptions"],
-    ["Expiring soon", d?.expiringSoon, "subscriptions"],
-    ["Course orders", d?.courseOrders, "courses"],
-    ["Failed notifications", d?.failedNotifications, "audit"],
-  ];
-  return (
-    <QueryState q={q} what="Commerce overview">
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        {kpis.map(([k, v]) => (
-          <div key={k} className="rounded-2xl border-2 border-muted bg-card p-4">
-            <p className="text-xs text-muted-foreground font-semibold">{k}</p>
-            <p className="text-2xl font-extrabold">{v ?? "—"}</p>
-          </div>
-        ))}
-      </div>
-      {d && <p className="text-xs text-muted-foreground mt-2">Last synced {new Date(d.lastSyncedAt).toLocaleString()}</p>}
-    </QueryState>
-  );
 }
 
 /* ---------- Orders & Fulfillment ---------- */
@@ -278,15 +262,23 @@ export function OrderDetail({ order, onChanged }: { order: CommerceOrder; onChan
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Deliver {pendingItems.length} item(s)?</AlertDialogTitle>
-            <AlertDialogDescription>
-              The server re-checks payment and approval, then grants access and emails the customer.
-              Repeating this is safe — nothing is granted twice.
+            <AlertDialogTitle>Service Delivery Summary</AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <div className="space-y-2 text-sm" data-testid="delivery-summary">
+                <p>We will deliver {pendingItems.length} item(s):</p>
+                <ul className="space-y-1">
+                  {pendingItems.map((i) => (
+                    <li key={i.id} className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-primary" /> {i.title}</li>
+                  ))}
+                </ul>
+                <p><b>Customer:</b> {order.customerEmail} · <b>Payment:</b> {label(order.payment.status)} · <b>Order:</b> {label(order.approval.status)}</p>
+                <p>The server re-checks payment and approval for each item. Items already delivered are never sent again.</p>
+              </div>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={deliver}>Confirm delivery</AlertDialogAction>
+            <AlertDialogAction onClick={deliver}>Confirm delivery &amp; deliver services</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -448,32 +440,92 @@ function ExistingTools() {
 }
 
 export default function AdminCommerceHubPage() {
+  const [tab, setTab] = useState("overview");
+  const [wizard, setWizard] = useState<null | "subscription" | "course" | "manual">(null);
+  const [wizardCustomer, setWizardCustomer] = useState<ChosenCustomer | null>(null);
+  const [invite, setInvite] = useState<{ email: string } | null>(null);
+  const [profile, setProfile] = useState<CustomerSummary | null>(null);
+
+  const openWizard = (w: "subscription" | "course" | "manual", c: ChosenCustomer | null = null) => {
+    setWizardCustomer(c);
+    setWizard(w);
+  };
+  const openInvite = (email = "") => {
+    setWizard(null);
+    setInvite({ email });
+  };
+  const onQuick = (k: QuickActionKey) => {
+    if (k === "payments") setTab("payments");
+    else if (k === "find") setTab("customers");
+    else if (k === "problems") setTab("orders");
+    else if (k === "invite") openInvite();
+    else openWizard(k);
+  };
+
   return (
     <div className="space-y-5">
       <header className="space-y-1">
         <h1 className="text-2xl font-extrabold">Commerce &amp; Fulfillment</h1>
         <p className="text-sm text-muted-foreground">
-          Verify payments, approve orders and deliver plans, courses and workbooks. Owner and Admin share these permissions.
+          Customer paid → verify payment → approve → choose service → activate or grant → send invitation → track delivery.
+          Owner and Admin share these permissions.
         </p>
         <Badge variant="outline">Concept / Pending backend integration</Badge>
       </header>
       <ExistingTools />
-      <Tabs defaultValue="overview">
+      <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="flex flex-wrap h-auto">
           <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="customers">Customers</TabsTrigger>
           <TabsTrigger value="payments">Payments</TabsTrigger>
           <TabsTrigger value="orders">Orders &amp; Fulfillment</TabsTrigger>
           <TabsTrigger value="subscriptions">Subscriptions</TabsTrigger>
           <TabsTrigger value="courses">Course Access</TabsTrigger>
+          <TabsTrigger value="invitations">Invitations</TabsTrigger>
           <TabsTrigger value="audit">Notifications &amp; Audit</TabsTrigger>
         </TabsList>
-        <TabsContent value="overview"><OverviewTab /></TabsContent>
+        <TabsContent value="overview" className="space-y-5">
+          <QuickActions onAction={onQuick} />
+          <OperationalCards />
+        </TabsContent>
+        <TabsContent value="customers">
+          <CustomerSearch
+            onView={setProfile}
+            onActivate={(c) => openWizard("subscription", c)}
+            onCourse={(c) => openWizard("course", c)}
+            onInvite={openInvite}
+          />
+        </TabsContent>
         <TabsContent value="payments"><OrdersTab paymentsOnly /></TabsContent>
         <TabsContent value="orders"><OrdersTab /></TabsContent>
         <TabsContent value="subscriptions"><SubscriptionsTab /></TabsContent>
         <TabsContent value="courses"><CoursesTab /></TabsContent>
+        <TabsContent value="invitations"><InvitationCenter onInvite={openInvite} /></TabsContent>
         <TabsContent value="audit"><AuditTab /></TabsContent>
       </Tabs>
+
+      {wizard === "subscription" && (
+        <ActivateSubscriptionWizard
+          open
+          onOpenChange={(o) => !o && setWizard(null)}
+          initialCustomer={wizardCustomer}
+          onInvite={openInvite}
+          onReviewPayments={() => setTab("payments")}
+        />
+      )}
+      {wizard === "course" && (
+        <GiveCourseWizard open onOpenChange={(o) => !o && setWizard(null)} initialCustomer={wizardCustomer} onInvite={openInvite} />
+      )}
+      {wizard === "manual" && <ManualServiceWizard open onOpenChange={(o) => !o && setWizard(null)} onInvite={openInvite} />}
+      {invite && <InvitationDialog open email={invite.email} onOpenChange={(o) => !o && setInvite(null)} />}
+      <CustomerProfileSheet
+        customer={profile}
+        onOpenChange={(o) => !o && setProfile(null)}
+        onActivatePlan={(c) => { setProfile(null); openWizard("subscription", c); }}
+        onGiveCourse={(c) => { setProfile(null); openWizard("course", c); }}
+        onInvite={(e) => { setProfile(null); openInvite(e); }}
+      />
     </div>
   );
 }
+

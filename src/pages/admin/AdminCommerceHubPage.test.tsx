@@ -113,6 +113,6 @@ describe("not connected state", () => {
   it("real client refuses network and page shows Not yet connected", async () => {
     await expect(adminCommerceApi.listOrders()).rejects.toBeInstanceOf(CommerceNotConnectedError);
     wrap(<AdminCommerceHubPage />);
-    expect(await screen.findByText(/not yet connected/i)).toBeInTheDocument();
+    expect(await screen.findAllByText(/not yet connected/i)).not.toHaveLength(0);
   });
 });
