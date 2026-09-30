@@ -440,21 +440,43 @@ function ExistingTools() {
   );
 }
 
+const VALID_TABS = ["overview", "customers", "payments", "payment-methods", "orders", "subscriptions", "courses", "invitations", "audit"];
+const ACTION_TO_WIZARD: Record<string, "subscription" | "course" | "manual" | "invite"> = {
+  "activate-subscription": "subscription",
+  "give-course": "course",
+  "manual-service": "manual",
+  "invite-customer": "invite",
+};
+
 export default function AdminCommerceHubPage() {
-  const [params] = useSearchParams();
-  const [tab, setTab] = useState(params.get("tab") ?? "overview");
-  const [wizard, setWizard] = useState<null | "subscription" | "course" | "manual">(null);
+  const [params, setParams] = useSearchParams();
+  const tabParam = params.get("tab");
+  const actionParam = params.get("action");
+  const tab = tabParam && VALID_TABS.includes(tabParam) ? tabParam : "overview";
+  const actionTarget = actionParam ? ACTION_TO_WIZARD[actionParam] : undefined;
+  const wizard = actionTarget && actionTarget !== "invite" ? actionTarget : null;
+  const inviteFromUrl = actionTarget === "invite";
   const [wizardCustomer, setWizardCustomer] = useState<ChosenCustomer | null>(null);
-  const [invite, setInvite] = useState<{ email: string } | null>(null);
+  const [inviteEmail, setInviteEmail] = useState("");
   const [profile, setProfile] = useState<CustomerSummary | null>(null);
+
+  const update = (next: { tab?: string | null; action?: string | null }) => {
+    const p = new URLSearchParams(params);
+    if (next.tab !== undefined) { if (next.tab && next.tab !== "overview") p.set("tab", next.tab); else p.delete("tab"); }
+    if (next.action !== undefined) { if (next.action) p.set("action", next.action); else p.delete("action"); }
+    setParams(p, { replace: false });
+  };
+  const setTab = (t: string) => update({ tab: t });
+  const closeAction = () => update({ action: null });
+  const WIZARD_TO_ACTION = { subscription: "activate-subscription", course: "give-course", manual: "manual-service" } as const;
 
   const openWizard = (w: "subscription" | "course" | "manual", c: ChosenCustomer | null = null) => {
     setWizardCustomer(c);
-    setWizard(w);
+    update({ action: WIZARD_TO_ACTION[w] });
   };
   const openInvite = (email = "") => {
-    setWizard(null);
-    setInvite({ email });
+    setInviteEmail(email);
+    update({ action: "invite-customer" });
   };
   const onQuick = (k: QuickActionKey) => {
     if (k === "payments") setTab("payments");
@@ -474,6 +496,12 @@ export default function AdminCommerceHubPage() {
         </p>
         <Badge variant="outline">Concept / Pending backend integration</Badge>
       </header>
+      {actionParam && !actionTarget && (
+        <div role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm flex items-center justify-between gap-3">
+          <span>This link asks for an action that isn't available: “{actionParam}”. Nothing was opened.</span>
+          <Button size="sm" variant="outline" onClick={closeAction}>Dismiss</Button>
+        </div>
+      )}
       <ExistingTools />
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="flex flex-wrap h-auto">
