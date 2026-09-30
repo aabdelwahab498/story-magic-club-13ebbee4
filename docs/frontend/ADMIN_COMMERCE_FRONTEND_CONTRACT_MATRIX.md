@@ -35,3 +35,17 @@ Frontend client: `src/api/adminCommerce.api.ts` — every entry `implemented: fa
 5. Course files served only via short-lived signed URLs from an authorized endpoint.
 6. Notification resend never touches entitlements.
 7. Business policy still to confirm: paid image/audio/regeneration limits, Free monthly reset, course access duration.
+
+## V2 — Service Distribution Center (all `implemented: false`)
+
+| Action | Method & path |
+|---|---|
+| Customer search (email/name/order) | GET `/admin/commerce/customers?q=` |
+| Customer detail | GET `/admin/commerce/customers/:id` |
+| Activate subscription | POST `/admin/commerce/customers/:id/subscription/activate` |
+| Add quota / extend / suspend / reinstate / renew | POST `/admin/commerce/customers/:id/subscription/:action` |
+| Grant course/workbook (reason, note, order ref) | POST `/admin/commerce/customers/:id/entitlements` |
+| Revoke course | POST `/admin/commerce/entitlements/:id/revoke` |
+| List invitations | GET `/admin/commerce/invitations` |
+| Send / resend invitation (server creates token + email) | POST `/admin/commerce/invitations`, `/:id/resend` |
+| Send customer email (payment, activation, course, invite, resend last) | POST `/admin/commerce/customers/:id/emails` |
