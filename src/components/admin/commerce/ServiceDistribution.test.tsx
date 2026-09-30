@@ -117,7 +117,7 @@ describe("give course wizard", () => {
 describe("invitation dialog", () => {
   it("requires confirmation and never reports email delivery", async () => {
     wrap(<InvitationDialog open onOpenChange={() => {}} email="new@example.com" servicesWaiting={["Parent Plan"]} />);
-    expect(screen.getByText(/secure link/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/secure link/i).length).toBeGreaterThan(0);
     click(/send invitation/i);
     click(await screen.findByRole("button", { name: /yes, send/i }).then(() => /yes, send/i));
     await waitFor(() => expect(screen.getByTestId("backend-required")).toBeInTheDocument());
