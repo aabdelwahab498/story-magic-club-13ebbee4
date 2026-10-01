@@ -117,6 +117,8 @@
     "title": "Connexion à Contes Étoilés",
     "sign_in_tab": "Se connecter",
     "sign_up_tab": "S'inscrire",
+    "sign_in_to": "Se connecter à",
+    "sign_up_to": "S'inscrire à",
     "email": "E-mail",
     "password": "Mot de passe",
     "display_name": "Nom d'affichage",
