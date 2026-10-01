@@ -82,8 +82,8 @@ describe("Immediate downgrade safety", () => {
   });
 
   it("period-end disabled with explanation when no end date", async () => {
-    await setup();
-    const pe = screen.getByRole("button", { name: "At period end" });
+    render(<QueryClientProvider client={new QueryClient()}><AdminSubscriptionsPage /></QueryClientProvider>);
+    const pe = await screen.findByRole("button", { name: "At period end" });
     expect(pe).toBeDisabled();
     expect(screen.getByText(/period-end unavailable/)).toBeTruthy();
   });
