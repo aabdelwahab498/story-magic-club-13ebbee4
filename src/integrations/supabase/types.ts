@@ -2310,6 +2310,36 @@ export type Database = {
         }
         Relationships: []
       }
+      plan_credit_fulfillments: {
+        Row: {
+          allocation: number
+          created_at: string
+          id: string
+          plan_tier: string
+          source: string
+          source_ref: string
+          user_id: string
+        }
+        Insert: {
+          allocation: number
+          created_at?: string
+          id?: string
+          plan_tier: string
+          source: string
+          source_ref: string
+          user_id: string
+        }
+        Update: {
+          allocation?: number
+          created_at?: string
+          id?: string
+          plan_tier?: string
+          source?: string
+          source_ref?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       products: {
         Row: {
           active: boolean
@@ -3437,6 +3467,15 @@ export type Database = {
       }
     }
     Functions: {
+      apply_plan_credit_allocation: {
+        Args: {
+          _plan_tier: string
+          _source: string
+          _source_ref: string
+          _user_id: string
+        }
+        Returns: Json
+      }
       approve_manual_payment: {
         Args: { _months?: number; _request_id: string }
         Returns: string
@@ -3532,6 +3571,10 @@ export type Database = {
       }
       reset_monthly_credits: { Args: never; Returns: number }
       reset_monthly_illustration_credits: { Args: never; Returns: number }
+      resolve_effective_plan_tier: {
+        Args: { _user_id: string }
+        Returns: string
+      }
       upsert_pdf_story_media: {
         Args: { p_metadata: Json; p_story_id: string; p_url: string }
         Returns: {

@@ -194,6 +194,18 @@ Deno.serve(async (req) => {
           canceled_at: canceledAt,
           raw: data,
         }, { onConflict: 'paddle_subscription_id' });
+
+        // PAID-001: canonical Policy A credit allocation, once per (subscription, tier).
+        // Replays and renewals of the same tier are no-ops in the database.
+        if ((status === 'active' || status === 'trialing') && tier !== 'free') {
+          const { error: allocErr } = await supabase.rpc('apply_plan_credit_allocation', {
+            _user_id: userId,
+            _plan_tier: tier,
+            _source: 'paddle_subscription',
+            _source_ref: `${paddleSubId}:${tier}`,
+          });
+          if (allocErr) throw new Error(`credit allocation failed: ${allocErr.message}`);
+        }
       }
     }
 
