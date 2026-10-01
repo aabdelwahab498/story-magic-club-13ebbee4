@@ -4,3 +4,4 @@
 - User input passes `_shared/moderation.ts` before AI calls; AI-heavy functions charge via `_shared/quota.ts`; errors return `{ success:false, code, message }` — consistent safety and billing.
 - Credit/user-data actions log to `ai_audit_logs` — auditability.
 - Paid picture credits: every plan activation calls `apply_plan_credit_allocation` (Policy A replace, idempotent via `plan_credit_fulfillments`), plan from `resolve_effective_plan_tier` — one replay-safe path for manual, Paddle, recovery and reset.
+- Subscription end/downgrade: always converge via `converge_user_to_free` (one active Free row, Free credits once per event ref); admin downgrade only via `admin_downgrade_subscription` — single idempotent lifecycle path.
