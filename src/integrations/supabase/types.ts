@@ -3295,6 +3295,9 @@ export type Database = {
       }
       user_subscriptions: {
         Row: {
+          cancel_at_period_end: boolean
+          cancel_reason: string | null
+          canceled_at: string | null
           created_at: string
           expires_at: string | null
           id: string
@@ -3307,6 +3310,9 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          cancel_at_period_end?: boolean
+          cancel_reason?: string | null
+          canceled_at?: string | null
           created_at?: string
           expires_at?: string | null
           id?: string
@@ -3319,6 +3325,9 @@ export type Database = {
           user_id: string
         }
         Update: {
+          cancel_at_period_end?: boolean
+          cancel_reason?: string | null
+          canceled_at?: string | null
           created_at?: string
           expires_at?: string | null
           id?: string
@@ -3467,6 +3476,10 @@ export type Database = {
       }
     }
     Functions: {
+      admin_downgrade_subscription: {
+        Args: { _mode: string; _reason?: string; _user_id: string }
+        Returns: Json
+      }
       apply_plan_credit_allocation: {
         Args: {
           _plan_tier: string
@@ -3513,6 +3526,10 @@ export type Database = {
           new_balance: number
           success: boolean
         }[]
+      }
+      converge_user_to_free: {
+        Args: { _source: string; _source_ref: string; _user_id: string }
+        Returns: Json
       }
       expire_due_subscriptions: { Args: never; Returns: number }
       get_active_paddle_tier: { Args: { _user_id: string }; Returns: string }
@@ -3569,6 +3586,7 @@ export type Database = {
         Args: { _reason?: string; _request_id: string }
         Returns: undefined
       }
+      request_subscription_cancellation: { Args: never; Returns: Json }
       reset_monthly_credits: { Args: never; Returns: number }
       reset_monthly_illustration_credits: { Args: never; Returns: number }
       resolve_effective_plan_tier: {

@@ -120,7 +120,7 @@ const Pricing = () => {
                           <span>
                             {value === null 
                               ? t("page_pricing.unlimited_stories", "Unlimited stories") 
-                              : `${value} stories/month`}
+                              : `${value} ${value === 1 ? "story" : "stories"}/month`}
                           </span>
                         </li>
                       );

@@ -206,6 +206,18 @@ Deno.serve(async (req) => {
           });
           if (allocErr) throw new Error(`credit allocation failed: ${allocErr.message}`);
         }
+
+        // PAID-002: terminal states converge to Free once (idempotent per Paddle sub).
+        // cancel_at_period_end with status active keeps paid access until period end;
+        // the daily expiry job converges it after current_period_end.
+        if (tier !== 'free' && (status === 'canceled' || status === 'expired')) {
+          const { error: convErr } = await supabase.rpc('converge_user_to_free', {
+            _user_id: userId,
+            _source: 'paddle_end',
+            _source_ref: paddleSubId,
+          });
+          if (convErr) throw new Error(`free convergence failed: ${convErr.message}`);
+        }
       }
     }
 
