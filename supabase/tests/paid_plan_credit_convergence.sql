@@ -6,7 +6,6 @@ DECLARE
   u uuid; r jsonb; b int; ma int; out text := '';
   a_free int; a_parent int; a_growth int; a_pro int;
   admin_id uuid; req uuid; sub_id uuid; ok boolean;
-  PROCEDURE_dummy int;
 BEGIN
   SELECT illustration_credits INTO a_free   FROM subscription_plans WHERE tier='free'   AND active;
   SELECT illustration_credits INTO a_parent FROM subscription_plans WHERE tier='parent' AND active;
