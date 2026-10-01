@@ -70,7 +70,7 @@ BEGIN
   INSERT INTO illustration_credits(user_id,balance) VALUES (u,6);
   INSERT INTO user_subscriptions(user_id,plan_tier,status) VALUES (u,'free','active');
   INSERT INTO manual_payment_requests(user_id,plan_tier,amount,currency,method,status)
-    VALUES (u,'parent',9,'USD','instapay','pending') RETURNING id INTO req;
+    VALUES (u,'parent',450,'EGP','instapay','pending') RETURNING id INTO req;
   sub_id := approve_manual_payment(req,1);
   SELECT balance INTO b FROM illustration_credits WHERE user_id=u;
   ok := (SELECT plan_tier='parent' FROM user_subscriptions WHERE id=sub_id) AND b=a_parent;
@@ -89,7 +89,7 @@ BEGIN
   INSERT INTO user_subscriptions(user_id,plan_tier,status) VALUES (u,'free','active');
   BEGIN
     INSERT INTO manual_payment_requests(user_id,plan_tier,amount,currency,method,status)
-      VALUES (u,'nonexistent_tier',9,'USD','instapay','pending') RETURNING id INTO req;
+      VALUES (u,'nonexistent_tier',450,'EGP','instapay','pending') RETURNING id INTO req;
     PERFORM approve_manual_payment(req,1);
     out := out || 'T14 FAIL;';
   EXCEPTION WHEN others THEN
