@@ -2,7 +2,7 @@
 DO $$
 DECLARE
   u uuid; s uuid; r jsonb; b int; ma int; lo boolean; n int; t text; out text := '';
-  a_free int; a_parent int; admin_id uuid; tier text;
+  a_free int; a_parent int; admin_id uuid; tr text;
 BEGIN
   SELECT illustration_credits INTO a_free FROM subscription_plans WHERE tier='free' AND active;
   SELECT illustration_credits INTO a_parent FROM subscription_plans WHERE tier='parent' AND active;
@@ -15,15 +15,15 @@ BEGIN
   out := out || format('T1 %s;', CASE WHEN resolve_effective_plan_tier(u)='parent' THEN 'PASS' ELSE 'FAIL' END);
 
   -- T2/T3/T4 Parent/Growth/Pro after end -> Free with one active Free row
-  FOREACH tier IN ARRAY ARRAY['parent','growth','pro'] LOOP
+  FOREACH tr IN ARRAY ARRAY['parent','growth','pro'] LOOP
     u := gen_random_uuid();
     INSERT INTO illustration_credits(user_id,balance,monthly_allocation,lifetime_only) VALUES (u,50,80,false);
     INSERT INTO user_subscriptions(user_id,plan_tier,status,starts_at,expires_at)
-      VALUES (u,tier,'active',now()-interval '31 days',now()-interval '1 minute');
+      VALUES (u,tr,'active',now()-interval '31 days',now()-interval '1 minute');
     PERFORM expire_due_subscriptions();
     SELECT count(*) INTO n FROM user_subscriptions WHERE user_id=u AND status='active' AND plan_tier='free';
     SELECT balance,monthly_allocation,lifetime_only INTO b,ma,lo FROM illustration_credits WHERE user_id=u;
-    out := out || format('T-%s-after-end %s;', tier,
+    out := out || format('T-%s-after-end %s;', tr,
       CASE WHEN resolve_effective_plan_tier(u)='free' AND n=1 AND b=a_free AND ma=0 AND lo THEN 'PASS' ELSE 'FAIL' END);
   END LOOP;
 
@@ -42,14 +42,14 @@ BEGIN
   PERFORM set_config('request.jwt.claims', json_build_object('sub',admin_id,'role','authenticated')::text, true);
 
   -- T7/T8/T9/T10/T11 immediate admin downgrade
-  FOREACH tier IN ARRAY ARRAY['parent','growth','pro'] LOOP
+  FOREACH tr IN ARRAY ARRAY['parent','growth','pro'] LOOP
     u := gen_random_uuid();
     INSERT INTO illustration_credits(user_id,balance,monthly_allocation,lifetime_only) VALUES (u,70,80,false);
-    INSERT INTO user_subscriptions(user_id,plan_tier,status,expires_at) VALUES (u,tier,'active',now()+interval '20 days') RETURNING id INTO s;
+    INSERT INTO user_subscriptions(user_id,plan_tier,status,expires_at) VALUES (u,tr,'active',now()+interval '20 days') RETURNING id INTO s;
     r := admin_downgrade_subscription(u,'immediate','test');
     SELECT balance,lifetime_only INTO b,lo FROM illustration_credits WHERE user_id=u;
     SELECT status INTO t FROM user_subscriptions WHERE id=s;
-    out := out || format('T-admin-%s %s;', tier,
+    out := out || format('T-admin-%s %s;', tr,
       CASE WHEN resolve_effective_plan_tier(u)='free' AND t='superseded' AND b=a_free AND lo THEN 'PASS' ELSE 'FAIL' END);
   END LOOP;
   UPDATE illustration_credits SET balance=2 WHERE user_id=u;
