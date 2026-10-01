@@ -5,7 +5,6 @@ DECLARE
   u uuid := 'f21163b6-2531-4db1-8a80-962f2e1e53a8';
   r jsonb; r2 jsonb; out text := ''; n int; b int; ma int; ok boolean;
   a_parent int; a_growth int; a_pro int; pt0 int; mp0 int; ref1 text;
-  PROCEDURE_DUMMY int;
 BEGIN
   SELECT illustration_credits INTO a_parent FROM subscription_plans WHERE tier='parent' AND active;
   SELECT illustration_credits INTO a_growth FROM subscription_plans WHERE tier='growth' AND active;
