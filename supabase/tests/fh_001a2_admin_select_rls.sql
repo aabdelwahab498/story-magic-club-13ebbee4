@@ -9,8 +9,8 @@ DECLARE
   ok boolean;
 BEGIN
   -- fixture rows (rolled back): one usage_event + credit_transaction owned by admin (i.e. "other user" for regular)
-  INSERT INTO public.usage_events(user_id, feature_slug) VALUES (admin_id, 'fh_test');
-  INSERT INTO public.credit_transactions(user_id, amount, type) VALUES (admin_id, -1, 'USAGE');
+  INSERT INTO public.usage_events(user_id, event_type) VALUES (admin_id, 'fh_test');
+  INSERT INTO public.credit_transactions(user_id, amount, transaction_type) VALUES (admin_id, -1, 'fh_test');
   SELECT count(*) INTO total_ue FROM public.usage_events;
   SELECT count(*) INTO total_ct FROM public.credit_transactions;
   -- super_admin fixture: temporarily grant super_admin to the regular test user? No - use a separate synthetic check below.
@@ -40,8 +40,8 @@ BEGIN
   SET LOCAL ROLE authenticated;
   SELECT count(*) INTO n FROM public.usage_events; r := r || ' T4_admin_ue=' || n || '/' || total_ue;
   SELECT count(*) INTO n FROM public.credit_transactions; r := r || ' T5_admin_ct=' || n || '/' || total_ct;
-  UPDATE public.usage_events SET feature_slug='x' WHERE feature_slug='fh_test'; GET DIAGNOSTICS n = ROW_COUNT; r := r || ' T7_admin_update_ue=' || n;
-  UPDATE public.credit_transactions SET amount=0 WHERE type='USAGE' AND user_id=admin_id; GET DIAGNOSTICS n = ROW_COUNT; r := r || ' T7_admin_update_ct=' || n;
+  UPDATE public.usage_events SET event_type='x'; GET DIAGNOSTICS n = ROW_COUNT; r := r || ' T7_admin_update_ue=' || n;
+  UPDATE public.credit_transactions SET amount=0 ; GET DIAGNOSTICS n = ROW_COUNT; r := r || ' T7_admin_update_ct=' || n;
   DELETE FROM public.usage_events; GET DIAGNOSTICS n = ROW_COUNT; r := r || ' T8_admin_delete_ue=' || n;
   DELETE FROM public.credit_transactions; GET DIAGNOSTICS n = ROW_COUNT; r := r || ' T8_admin_delete_ct=' || n;
   RESET ROLE;
