@@ -171,9 +171,6 @@ const Auth = () => {
         <h1 className="text-2xl font-bold text-center mb-2 text-kids-midnight">
           {t("auth.title")}
         </h1>
-        <p className="text-center text-sm text-muted-foreground mb-4">
-          {t("auth.role_hint", "Admins are taken to the dashboard, kids to the magical home page ✨")}
-        </p>
         <div className="mb-4 flex justify-center">
           <div className="flex items-center gap-2 rounded-2xl border-2 border-kids-softBlue/40 bg-kids-softBlue/20 px-3 py-2">
             <UserIcon className="h-4 w-4 text-kids-blue shrink-0" />
