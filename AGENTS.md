@@ -116,3 +116,5 @@
 ---
 
 *This guide is the definitive source of truth for development on the Najmah AI Story Platform. It should be kept up‑to‑date as the project evolves.*
+
+- Paid picture credits: all plan activations go through `apply_plan_credit_allocation` (Policy A replace, idempotent via `plan_credit_fulfillments`), plan resolved by `resolve_effective_plan_tier` — one replay-safe path for manual, Paddle, recovery and reset.
