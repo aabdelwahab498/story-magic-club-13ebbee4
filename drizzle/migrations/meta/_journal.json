@@ -113,6 +113,13 @@
       "when": 1790819274144,
       "tag": "0015_paid_002_admin_noop_fix",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1790827547443,
+      "tag": "0016_fh_001a2_admin_select_policies",
+      "breakpoints": true
     }
   ]
 }
