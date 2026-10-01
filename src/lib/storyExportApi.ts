@@ -1,3 +1,4 @@
+import { requestCanonicalNarration } from "@/api/audio.api";
 import { supabase } from "@/integrations/supabase/client";
 import { waitForCanonicalStoryPdf, CanonicalExportError } from "@/api/storyExports.api";
 
@@ -142,6 +143,18 @@ export async function exportStoryAsTxt(input: ExportTxtInput): Promise<ExportTxt
 }
 
 export async function exportStoryAsAudio(input: ExportAudioInput): Promise<ExportAudioResult> {
+  if (input.storyId) {
+    try {
+      const url = await requestCanonicalNarration(input.storyId);
+      return {
+        exportId: input.storyId, downloadUrl: url,
+        fileName: `${(input.title || "story").replace(/[^\p{L}\p{N}\-_ ]+/gu, "").replace(/\s+/g, "-").slice(0, 60) || "story"}.mp3`,
+        fileSize: 0, durationSeconds: null, provider: "backend-core", cacheHit: false, expiresAt: "",
+      };
+    } catch (err) {
+      throw new StoryExportError("audio_export_failed", (err as Error)?.message);
+    }
+  }
   const { data, error } = await supabase.functions.invoke("export-story-audio", {
     body: {
       story_id: input.storyId ?? null,

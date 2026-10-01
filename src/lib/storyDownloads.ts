@@ -1,5 +1,7 @@
 // Client helpers for story download formats (PDF, MP3, TXT, DOCX, EPUB, Images, Pack).
 import { supabase } from "@/integrations/supabase/client";
+import { waitForCanonicalStoryPdf } from "@/api/storyExports.api";
+import { requestCanonicalNarration } from "@/api/audio.api";
 
 import {
   downloadBlob,
@@ -116,24 +118,14 @@ function readEdgeBody(data: unknown, error: unknown, fallback: string): EdgeExpo
  * signed download URL.
  */
 export async function exportStoryPdf(storyId: string): Promise<string> {
-  const { data, error } = await supabase.functions.invoke("export-story-pdf", {
-    body: { storyId, force: true },
-  });
-  const body = readEdgeBody(data, error, "pdf_export_failed");
-  const url = body.download_url ?? body.pdfUrl;
-  if (!url) throw new Error("no_pdf_url");
-  return url;
+  const result = await waitForCanonicalStoryPdf(storyId);
+  if (!result.download_url) throw new Error("no_pdf_url");
+  return result.download_url;
 }
 
-/** Stitched narration for a persisted story. Returns the audio URL. */
+/** Full-story narration for a persisted story — Backend Core media pipeline. */
 export async function exportStoryAudio(storyId: string): Promise<string> {
-  const { data, error } = await supabase.functions.invoke("narrate-story-full", {
-    body: { storyId },
-  });
-  const body = readEdgeBody(data, error, "audio_export_failed");
-  const url = body.audio_url ?? body.audioUrl ?? body.download_url;
-  if (!url) throw new Error("no_audio_url");
-  return url;
+  return requestCanonicalNarration(storyId);
 }
 
 /** ZIP bundle for a single story (uses the batch export pipeline). */
