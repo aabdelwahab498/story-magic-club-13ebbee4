@@ -26,6 +26,7 @@ const Auth = () => {
   const [displayName, setDisplayName] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [signupSuccess, setSignupSuccess] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<"signin" | "signup">("signin");
   const [showOwnerField, setShowOwnerField] = useState(false);
   const [masterKey, setMasterKey] = useState("");
 
@@ -170,7 +171,7 @@ const Auth = () => {
     <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-b from-kids-softPurple to-kids-softBlue font-comic">
       <div className="w-full max-w-md bg-card rounded-2xl shadow-xl p-6">
         <h1 className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-2xl font-bold text-center mb-2 text-kids-midnight">
-          <span>{t("auth.sign_in_tab")}{" "}{t("auth.to", "to")}</span>
+          <span>{activeTab === "signin" ? t("auth.sign_in_to", "Sign in to") : t("auth.sign_up_to", "Sign up to")}</span>
           <img src={najmahLogoFull} alt="NajmaH" className="h-12 w-auto max-w-[min(100%,10rem)] object-contain" />
         </h1>
         <div className="mb-4 flex justify-center">
@@ -182,7 +183,7 @@ const Auth = () => {
           </div>
         </div>
 
-        <Tabs defaultValue="signin">
+        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as "signin" | "signup")}>
           <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="signin">{t("auth.sign_in_tab")}</TabsTrigger>
             <TabsTrigger value="signup">{t("auth.sign_up_tab")}</TabsTrigger>
