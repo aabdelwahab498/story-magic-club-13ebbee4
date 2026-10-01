@@ -98,6 +98,18 @@ const Auth = () => {
     navigate(resolveDest(goStaff), { replace: true });
   };
 
+  const handleGoogleSignIn = async () => {
+    const result = await lovable.auth.signInWithOAuth("google", {
+      redirect_uri: window.location.origin,
+    });
+    if (result.error) {
+      toast.error(t("auth.error_signin", "Failed to sign in"), { duration: 7000 });
+      return;
+    }
+    if (result.redirected) return;
+    await refreshAdmin();
+  };
+
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
     if (password !== confirmPassword) {
