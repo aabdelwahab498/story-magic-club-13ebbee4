@@ -92,6 +92,13 @@
       "when": 1790799820410,
       "tag": "0012_free_plan_illustration_credit_source",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1790818701882,
+      "tag": "0013_paid_plan_credit_convergence",
+      "breakpoints": true
     }
   ]
 }
