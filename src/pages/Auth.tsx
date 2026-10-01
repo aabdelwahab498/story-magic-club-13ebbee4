@@ -183,7 +183,7 @@ const Auth = () => {
           </div>
         </div>
 
-        <Tabs defaultValue="signin">
+        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as "signin" | "signup")}>
           <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="signin">{t("auth.sign_in_tab")}</TabsTrigger>
             <TabsTrigger value="signup">{t("auth.sign_up_tab")}</TabsTrigger>
