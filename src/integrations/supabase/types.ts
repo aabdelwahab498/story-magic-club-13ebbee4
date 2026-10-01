@@ -3476,6 +3476,10 @@ export type Database = {
       }
     }
     Functions: {
+      admin_assign_paid_plan: {
+        Args: { _plan_tier: string; _user_id: string }
+        Returns: Json
+      }
       admin_downgrade_subscription: {
         Args: { _mode: string; _reason?: string; _user_id: string }
         Returns: Json

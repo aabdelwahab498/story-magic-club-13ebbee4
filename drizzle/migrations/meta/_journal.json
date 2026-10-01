@@ -120,6 +120,13 @@
       "when": 1790827547443,
       "tag": "0016_fh_001a2_admin_select_policies",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1790832741425,
+      "tag": "0017_admin_plan_001_assign_paid_plan",
+      "breakpoints": true
     }
   ]
 }
