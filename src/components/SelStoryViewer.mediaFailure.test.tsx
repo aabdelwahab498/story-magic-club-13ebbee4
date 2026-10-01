@@ -81,8 +81,9 @@ describe("completed story survives downstream media failures", () => {
     illustrateMock.mockRejectedValue(
       new ApiError(500, "media failed", { code: "INTERNAL_ERROR" }),
     );
+    // Current behavior: the viewer auto-requests missing pictures on mount
+    // (no manual "Illustrate" click needed).
     renderViewer();
-    fireEvent.click(screen.getAllByText("Illustrate")[0]);
     await waitFor(() => expect(illustrateMock).toHaveBeenCalledTimes(1));
 
     expect(screen.getByText("Leo's Brave Hello")).toBeTruthy();
@@ -99,8 +100,9 @@ describe("completed story survives downstream media failures", () => {
       ],
     });
     exportMock.mockRejectedValue(new ApiError(503, "busy", { code: "AI_PROVIDER_TEMPORARILY_UNAVAILABLE" }));
+    // Current behavior: the viewer auto-requests missing pictures on mount
+    // (no manual "Illustrate" click needed).
     renderViewer();
-    fireEvent.click(screen.getAllByText("Illustrate")[0]);
     await waitFor(() => expect(illustrateMock).toHaveBeenCalledTimes(1));
 
     expect(screen.getByText("Leo's Brave Hello")).toBeTruthy();
@@ -110,12 +112,14 @@ describe("completed story survives downstream media failures", () => {
   it("does not queue a duplicate illustration job on repeated clicks", async () => {
     let release: (v: unknown) => void = () => {};
     illustrateMock.mockImplementation(() => new Promise((r) => { release = r; }));
-    renderViewer();
-    const btn = screen.getAllByText("Illustrate")[0];
-    fireEvent.click(btn);
-    fireEvent.click(btn);
-    fireEvent.click(btn);
+    const { rerender } = renderViewer();
     await waitFor(() => expect(illustrateMock).toHaveBeenCalledTimes(1));
+    // While the auto batch is in flight the inline Illustrate buttons are
+    // replaced by "Generating…", and re-renders must not queue another job.
+    expect(screen.queryAllByText("Illustrate")).toHaveLength(0);
+    for (let i = 0; i < 3; i++) {
+      rerender(<MemoryRouter><SelStoryViewer story={story} onBack={() => {}} /></MemoryRouter>);
+    }
     release({ storyId: "s1", illustrations: [] });
     expect(illustrateMock).toHaveBeenCalledTimes(1);
   });
@@ -129,8 +133,9 @@ describe("explicit retry for failed illustrations", () => {
 
   it("offers a retry action after a failed run while the story stays readable", async () => {
     illustrateMock.mockRejectedValueOnce(new ApiError(503, "busy", { code: "AI_PROVIDER_TEMPORARILY_UNAVAILABLE" }));
+    // Current behavior: the viewer auto-requests missing pictures on mount
+    // (no manual "Illustrate" click needed).
     renderViewer();
-    fireEvent.click(screen.getAllByText("Illustrate")[0]);
 
     const notice = await screen.findByTestId("illustration-retry-notice");
     expect(notice.textContent).toMatch(/temporarily busy/i);
@@ -161,8 +166,9 @@ describe("explicit retry for failed illustrations", () => {
       ],
     });
     exportMock.mockResolvedValue("https://example.com/x.pdf");
+    // Current behavior: the viewer auto-requests missing pictures on mount
+    // (no manual "Illustrate" click needed).
     renderViewer();
-    fireEvent.click(screen.getAllByText("Illustrate")[0]);
     await screen.findByTestId("illustration-retry-notice");
 
     illustrateMock.mockResolvedValueOnce({ storyId: "s1", illustrations: [] });
