@@ -99,6 +99,13 @@
       "when": 1790818701882,
       "tag": "0013_paid_plan_credit_convergence",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1790819249650,
+      "tag": "0014_paid_002_subscription_lifecycle",
+      "breakpoints": true
     }
   ]
 }
