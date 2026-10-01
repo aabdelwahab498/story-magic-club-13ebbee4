@@ -19,7 +19,7 @@ import { useIllustrations } from "@/hooks/useIllustrations";
 import { Download } from "lucide-react";
 
 import { useStoryAudio, useGenerateAudio, useRetryAudio, useDeleteAudio } from "@/hooks/useStoryAudio";
-import { exportStoryPdf, illustrateSelStory } from "@/lib/selStoryApi";
+import { exportStoryPdf, illustrateSelStory, regenerateSelStoryPage, SubscriptionRequiredError } from "@/lib/selStoryApi";
 import { downloadFromUrl, safeFilename as safeStoryFilename } from "@/lib/storyDownloads";
 
 const splitTextIntoPages = (text: string): StoryVideoPage[] => {
@@ -52,6 +52,9 @@ const MyAiStoryDetail = () => {
   const [videoOpen, setVideoOpen] = useState(false);
   const [isDirectIllustrating, setIsDirectIllustrating] = useState(false);
   const [isDirectExporting, setIsDirectExporting] = useState(false);
+  // Explicit customer redraw of completed pages (never automatic).
+  const [regeneratingPages, setRegeneratingPages] = useState<Set<number>>(new Set());
+  const [regeneratedUrls, setRegeneratedUrls] = useState<Record<number, string>>({});
 
   useEffect(() => {
     if (id) {
@@ -110,7 +113,7 @@ const MyAiStoryDetail = () => {
   const current = pages[pageIndex];
 
   const currentIllustration = illustrations.find((img) => img.pageNumber === pageIndex + 1);
-  const currentImageUrl = (currentIllustration?.status === "COMPLETED" ? currentIllustration.imageUrl : null) || current?.image_url;
+  const currentImageUrl = regeneratedUrls[pageIndex + 1] || (currentIllustration?.status === "COMPLETED" ? currentIllustration.imageUrl : null) || current?.image_url;
   
   const isCurrentlyGenerating = isDirectIllustrating || ["GENERATING", "PENDING", "PROCESSING"].includes(illustrationJob?.jobStatus || "");
 
@@ -180,6 +183,31 @@ const MyAiStoryDetail = () => {
       </div>
     );
   }
+  const handleRegeneratePage = async (pageNumber: number) => {
+    if (!story?.id || regeneratingPages.has(pageNumber)) return;
+    setRegeneratingPages((s) => new Set(s).add(pageNumber));
+    const toastId = `regen-${story.id}-${pageNumber}`;
+    toast.loading(t("story_detail.regenerating", { defaultValue: "Redrawing this picture…" }), { id: toastId });
+    try {
+      const res = await regenerateSelStoryPage(story.id, pageNumber);
+      const r = res.illustrations[0];
+      if (r?.status === "ready" && r.imageUrl) {
+        setRegeneratedUrls((m) => ({ ...m, [pageNumber]: r.imageUrl! }));
+        toast.success(t("story_detail.regenerate_ready", { defaultValue: "New picture ready" }), { id: toastId });
+        void queryClient.invalidateQueries({ queryKey: ["illustrations", story.id] });
+      } else {
+        toast.error(t("story_detail.regenerate_failed", { defaultValue: "Couldn't redraw this picture. Your current picture is kept — you can try again." }), { id: toastId });
+      }
+    } catch (e) {
+      const msg = e instanceof SubscriptionRequiredError
+        ? t("paywall.feature_requires_paid", { defaultValue: "This feature requires a paid plan" })
+        : e instanceof Error ? e.message : t("story_detail.regenerate_failed", { defaultValue: "Couldn't redraw this picture." });
+      toast.error(msg, { id: toastId });
+    } finally {
+      setRegeneratingPages((s) => { const n = new Set(s); n.delete(pageNumber); return n; });
+    }
+  };
+
   const generateMissingIllustrations = async (): Promise<boolean> => {
     const readyPages = new Set(
       illustrations
@@ -481,7 +509,18 @@ const MyAiStoryDetail = () => {
               className="w-full rounded-xl object-cover max-h-[420px]"
               loading="lazy"
             />
-            
+            <Button
+              size="sm"
+              variant="secondary"
+              data-testid="regenerate-page-button"
+              className="absolute top-2 end-2 gap-1 shadow"
+              onClick={() => void handleRegeneratePage(pageIndex + 1)}
+              disabled={regeneratingPages.has(pageIndex + 1)}
+              aria-busy={regeneratingPages.has(pageIndex + 1)}
+            >
+              {regeneratingPages.has(pageIndex + 1) ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+              {t("story_detail.regenerate_btn", { defaultValue: "Regenerate illustration" })}
+            </Button>
           </div>
         ) : (
           <div className="w-full rounded-xl bg-muted flex flex-col items-center justify-center min-h-[250px] space-y-4 border-2 border-dashed border-muted-foreground/20">
