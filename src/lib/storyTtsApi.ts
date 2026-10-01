@@ -4,6 +4,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { requestCanonicalNarration, fetchAudio } from "@/api/audio.api";
 
 export interface FullNarrationResult {
   audio_url: string;
@@ -21,12 +22,9 @@ export const useGenerateFullNarration = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (args: { storyId: string; character?: string }): Promise<FullNarrationResult> => {
-      const { data, error } = await supabase.functions.invoke("narrate-story-full", {
-        body: { storyId: args.storyId, character: args.character ?? "" },
-      });
-      if (error) throw error;
-      if (data?.error) throw new Error(data.message || data.error);
-      return data as FullNarrationResult;
+      // Persisted story → Backend Core is the only narration authority.
+      const audio_url = await requestCanonicalNarration(args.storyId);
+      return { audio_url, pages: 0, page_weights: [], bytes: 0 };
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["ai-story-history"] });
@@ -36,11 +34,7 @@ export const useGenerateFullNarration = () => {
     },
     onError: (e: Error) => {
       const msg = e.message || "Narration failed";
-      if (msg.includes("subscription_required")) {
-        toast.error("HD narration needs a paid plan.");
-      } else {
-        toast.error(msg);
-      }
+      toast.error(msg);
     },
   });
 };
@@ -162,6 +156,27 @@ export async function generateStoryMp3(
     () => emit({ phase: "generating", message: "Generating narration audio…" }),
     250,
   );
+
+  if (args.storyId) {
+    // Persisted authenticated story → Backend Core only, no Edge fallback.
+    let url: string;
+    try {
+      const existing = await fetchAudio(args.storyId).catch(() => null);
+      const wasReady = existing?.status === "COMPLETED" && !!existing.audioUrl;
+      url = await requestCanonicalNarration(args.storyId);
+      clearTimeout(genTimer);
+      if (wasReady) emit({ phase: "cached", message: "Loaded from cache." });
+      emit({ phase: "finalizing", message: "Preparing download…" });
+      emit({ phase: "ready", message: "Audio ready." });
+      return {
+        url, voice: "", provider: "backend-core", providersAttempted: ["backend-core"],
+        status: wasReady ? "cached" : "success", cached: wasReady,
+      };
+    } catch (e) {
+      clearTimeout(genTimer);
+      throw new StoryMp3Error("audio_failed", (e as Error)?.message || "Audio generation failed. Please try again.");
+    }
+  }
 
   const { data, error } = await supabase.functions.invoke("narrate-story-edge", {
     body: args,

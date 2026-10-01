@@ -1,3 +1,5 @@
+import { waitForCanonicalStoryPdf } from "@/api/storyExports.api";
+import { ApiError } from "@/api/errors";
 // Phase 3/4 — client wrappers for SEL story orchestration + illustration.
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -433,29 +435,18 @@ export async function illustrateSelStory(
 }
 
 
-export async function exportStoryPdf(storyId: string, opts: { force?: boolean } = {}): Promise<string> {
-  const { data, error } = await supabase.functions.invoke("export-story-pdf", {
-    body: { storyId, force: opts.force === true },
-  });
-  if (error) throw error;
-  const body = data as {
-    blocked?: boolean;
-    feature?: string;
-    success?: boolean;
-    error?: string;
-    message?: string;
-    pdfUrl?: string;
-    download_url?: string;
-  };
-  if (body?.blocked) {
-    throw new SubscriptionRequiredError(body.feature ?? "pdf");
+/** Illustrated PDF for a persisted story — Backend Core only (`POST /stories/:id/export/pdf`). */
+export async function exportStoryPdf(storyId: string, _opts: { force?: boolean } = {}): Promise<string> {
+  try {
+    const result = await waitForCanonicalStoryPdf(storyId);
+    if (!result.download_url) throw new Error("no_pdf_url");
+    return result.download_url;
+  } catch (err) {
+    if (err instanceof ApiError && (err.status === 402 || err.status === 403)) {
+      throw new SubscriptionRequiredError("pdf");
+    }
+    throw err;
   }
-  if (body?.success === false) {
-    throw new Error(body.message || body.error || "pdf_export_failed");
-  }
-  const url = body?.download_url ?? body?.pdfUrl;
-  if (!url) throw new Error("no_pdf_url");
-  return url;
 }
 
 
