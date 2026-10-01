@@ -26,6 +26,7 @@ const Auth = () => {
   const [displayName, setDisplayName] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [signupSuccess, setSignupSuccess] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<"signin" | "signup">("signin");
   const [showOwnerField, setShowOwnerField] = useState(false);
   const [masterKey, setMasterKey] = useState("");
 
