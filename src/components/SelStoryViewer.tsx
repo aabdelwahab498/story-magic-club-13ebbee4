@@ -4,7 +4,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ChevronLeft, ChevronRight, Sparkles, ShieldCheck, Image as ImageIcon, Loader2, Download, Volume2, Pause, Square, RefreshCw } from "lucide-react";
 import type { SelStoryResponse, SelStoryPage } from "@/lib/selStoryApi";
-import { illustrateSelStory, exportStoryPdf, SubscriptionRequiredError } from "@/lib/selStoryApi";
+import { illustrateSelStory, regenerateSelStoryPage, exportStoryPdf, SubscriptionRequiredError } from "@/lib/selStoryApi";
 import { generateStoryMp3, downloadStoryMp3, StoryMp3Error } from "@/lib/storyTtsApi";
 
 import { recordIllustrationMetric } from "@/lib/illustrationMetrics";
@@ -57,6 +57,8 @@ export const SelStoryViewer = ({ story, onBack }: Props) => {
   // job is in-flight — this prevents duplicate edge function calls / charges.
   const inFlightPagesRef = useRef<Set<number>>(new Set());
   const automaticBatchStartedRef = useRef<string | null>(null);
+  // Pages currently being redrawn by an explicit customer "Regenerate" click.
+  const [regeneratingPages, setRegeneratingPages] = useState<Set<number>>(new Set());
   // Polite, screen-reader-only announcer for status transitions and toast
   // phases (queued / generating / page X ready / page X failed). Mirrors the
   // toast lifecycle so blind users get the same progress narrative.
@@ -351,6 +353,35 @@ export const SelStoryViewer = ({ story, onBack }: Props) => {
     runIllustrate(missing.length ? missing : pages);
   };
   const handleRetryPage = () => runIllustrate([page]);
+  /**
+   * Explicit customer redraw of an already-completed picture. Never automatic.
+   * Backend Core single-page regenerate; the current image stays on failure.
+   */
+  const handleRegeneratePage = async (target: SelStoryPage) => {
+    if (!story.story_id || regeneratingPages.has(target.index)) return;
+    setRegeneratingPages((s) => new Set(s).add(target.index));
+    const toastId = `regen-${story.story_id}-${target.index}`;
+    toast.loading(t("sel.regenerating_illustration", "Redrawing this picture…"), { id: toastId });
+    try {
+      const res = await regenerateSelStoryPage(story.story_id, target.index);
+      const r = res.illustrations[0];
+      if (r?.status === "ready" && r.imageUrl) {
+        setPages((prev) => prev.map((p) => (p.index === target.index ? { ...p, imageUrl: r.imageUrl! } : p)));
+        toast.success(t("sel.regenerate_ready", "New picture ready"), { id: toastId });
+        setLiveAnnouncement(t("sel.live_regenerate_ready", `Page ${target.index} has a new picture.`));
+      } else {
+        toast.error(t("sel.regenerate_failed", "Couldn't redraw this picture. Your current picture is kept — you can try again."), { id: toastId });
+      }
+    } catch (e) {
+      if (e instanceof SubscriptionRequiredError) {
+        toast.error(t("paywall.feature_requires_paid", "This feature requires a paid plan"), { id: toastId });
+      } else {
+        toast.error(normalizeApiError(e, t).message, { id: toastId });
+      }
+    } finally {
+      setRegeneratingPages((s) => { const n = new Set(s); n.delete(target.index); return n; });
+    }
+  };
 
 
   const handleExportPdf = async () => {
@@ -562,6 +593,20 @@ export const SelStoryViewer = ({ story, onBack }: Props) => {
               <Download className="h-3.5 w-3.5" />
               {t("sel.download_image_short", "Save")}
             </button>
+            {story.story_id && (
+              <button
+                type="button"
+                data-testid="regenerate-page-button"
+                onClick={() => void handleRegeneratePage(page)}
+                disabled={regeneratingPages.has(page.index)}
+                aria-busy={regeneratingPages.has(page.index)}
+                className="absolute top-2 start-2 inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-black/60 hover:bg-black/80 text-white text-xs font-bold shadow backdrop-blur-sm disabled:opacity-60"
+                title={t("sel.regenerate_illustration", "Regenerate illustration")}
+              >
+                {regeneratingPages.has(page.index) ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
+                {t("sel.regenerate_short", "Regenerate")}
+              </button>
+            )}
           </div>
         ) : pageStatus[page.index] === "pending" ? (
           <div className="w-full h-44 sm:h-56 flex flex-col items-center justify-center gap-2 text-primary text-sm font-semibold">
