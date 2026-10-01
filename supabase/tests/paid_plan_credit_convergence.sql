@@ -87,13 +87,16 @@ BEGIN
   -- 14 failed allocation rolls back whole approval
   u := gen_random_uuid();
   INSERT INTO user_subscriptions(user_id,plan_tier,status) VALUES (u,'free','active');
+  INSERT INTO manual_payment_requests(user_id,plan_tier,amount,currency,method,status)
+    VALUES (u,'parent',450,'EGP','instapay','pending') RETURNING id INTO req;
   BEGIN
-    INSERT INTO manual_payment_requests(user_id,plan_tier,amount,currency,method,status)
-      VALUES (u,'nonexistent_tier',450,'EGP','instapay','pending') RETURNING id INTO req;
+    -- simulate allocation failure: parent plan unavailable at approval time
+    UPDATE subscription_plans SET active=false WHERE tier='parent';
     PERFORM approve_manual_payment(req,1);
     out := out || 'T14 FAIL;';
   EXCEPTION WHEN others THEN
-    ok := (SELECT count(*)=1 FROM user_subscriptions WHERE user_id=u AND status='active' AND plan_tier='free');
+    ok := (SELECT count(*)=1 FROM user_subscriptions WHERE user_id=u AND status='active' AND plan_tier='free')
+      AND (SELECT status='pending' FROM manual_payment_requests WHERE id=req);
     out := out || format('T14 %s;', CASE WHEN ok THEN 'PASS' ELSE 'FAIL' END);
   END;
 
