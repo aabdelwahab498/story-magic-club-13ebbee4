@@ -70,3 +70,44 @@ export const synthesizeDynamicTts = async (args: {
   if (!data?.audioContent) throw new Error(data?.error || 'tts_failed');
   return { audioContent: data.audioContent };
 };
+
+export class CanonicalAudioError extends Error {
+  constructor(public code: string, message?: string) {
+    super(message ?? code);
+    this.name = 'CanonicalAudioError';
+  }
+}
+
+/**
+ * Full-story narration for a persisted story — single authority: Backend Core.
+ * Reuses a COMPLETED narration, otherwise requests `POST /media/stories/:id/audio`
+ * and polls `GET /media/stories/:id/audio` until COMPLETED (+audioUrl) or FAILED.
+ */
+export const requestCanonicalNarration = async (
+  storyId: string,
+  {
+    intervalMs = 3000,
+    timeoutMs = 300000,
+    onStatus,
+  }: {
+    intervalMs?: number;
+    timeoutMs?: number;
+    onStatus?: (status: AudioJobResponse['status']) => void;
+  } = {},
+): Promise<string> => {
+  let current = await fetchAudio(storyId);
+  if (current.status === 'COMPLETED' && current.audioUrl) return current.audioUrl;
+  if (current.status === 'FAILED') await retryAudio(storyId);
+  else if (current.status === 'NONE') await generateAudio(storyId);
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    current = await fetchAudio(storyId);
+    onStatus?.(current.status);
+    if (current.status === 'COMPLETED' && current.audioUrl) return current.audioUrl;
+    if (current.status === 'FAILED') {
+      throw new CanonicalAudioError('audio_failed', current.error || 'Narration failed. Please try again.');
+    }
+    if (Date.now() >= deadline) throw new CanonicalAudioError('audio_timeout', 'Narration is taking longer than expected. Please try again.');
+    await new Promise((r) => setTimeout(r, intervalMs));
+  }
+};
