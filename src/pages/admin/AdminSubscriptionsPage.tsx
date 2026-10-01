@@ -1,11 +1,14 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, CheckCircle2, XCircle, Clock, CreditCard, AlertCircle } from "lucide-react";
+import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
 
 type SubRow = {
   id: string;
   user_id: string;
+  cancel_at_period_end?: boolean;
   plan_tier: string;
   status: string;
   starts_at: string;
@@ -57,19 +60,37 @@ const StatusBadge = ({ status }: { status: string }) => {
 
 const AdminSubscriptionsPage = () => {
   const [tab, setTab] = useState<"subs" | "paddle" | "manual">("subs");
+  const [busy, setBusy] = useState<string | null>(null);
+  const qc = useQueryClient();
 
   const subsQ = useQuery({
     queryKey: ["admin-all-subs"],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("user_subscriptions")
-        .select("id,user_id,plan_tier,status,starts_at,expires_at,payment_method,created_at")
+        .select("id,user_id,plan_tier,status,starts_at,expires_at,payment_method,created_at,cancel_at_period_end")
         .order("created_at", { ascending: false })
         .limit(200);
       if (error) throw error;
       return (data ?? []) as SubRow[];
     },
   });
+
+  const downgrade = async (r: SubRow, mode: "immediate" | "period_end") => {
+    const msg = mode === "immediate"
+      ? `Downgrade this ${r.plan_tier} customer to Free NOW? Paid access and paid credits end immediately.`
+      : `Downgrade this ${r.plan_tier} customer to Free when the paid period ends?`;
+    if (!window.confirm(msg)) return;
+    setBusy(r.id);
+    const { data, error } = await supabase.rpc("admin_downgrade_subscription", {
+      _user_id: r.user_id, _mode: mode,
+    });
+    setBusy(null);
+    if (error) { toast.error(error.message); return; }
+    const res = data as { applied?: boolean } | null;
+    toast.success(res?.applied ? "Downgrade recorded" : "Already on Free — nothing changed");
+    qc.invalidateQueries({ queryKey: ["admin-all-subs"] });
+  };
 
   const paddleQ = useQuery({
     queryKey: ["admin-paddle-events"],
@@ -171,6 +192,7 @@ const AdminSubscriptionsPage = () => {
                 <th className="text-start p-3">Status</th>
                 <th className="text-start p-3">Method</th>
                 <th className="text-start p-3">Expires</th>
+                <th className="text-start p-3">Downgrade</th>
               </tr>
             </thead>
             <tbody>
@@ -179,9 +201,26 @@ const AdminSubscriptionsPage = () => {
                   <td className="p-3 whitespace-nowrap">{new Date(r.created_at).toLocaleDateString()}</td>
                   <td className="p-3 font-mono text-[11px]">{r.user_id.slice(0, 8)}…</td>
                   <td className="p-3 capitalize font-bold">{r.plan_tier}</td>
-                  <td className="p-3"><StatusBadge status={r.status} /></td>
+                  <td className="p-3">
+                    <StatusBadge status={r.status} />
+                    {r.cancel_at_period_end && r.status === "active" && (
+                      <span className="ms-1 text-[10px] text-muted-foreground">ends at period end</span>
+                    )}
+                  </td>
                   <td className="p-3 capitalize">{(r.payment_method ?? "—").replace("_", " ")}</td>
                   <td className="p-3 whitespace-nowrap">{r.expires_at ? new Date(r.expires_at).toLocaleDateString() : "—"}</td>
+                  <td className="p-3 whitespace-nowrap">
+                    {r.status === "active" && r.plan_tier !== "free" && (
+                      <div className="flex gap-1">
+                        {r.expires_at && !r.cancel_at_period_end && (
+                          <Button size="sm" variant="outline" disabled={busy === r.id}
+                            onClick={() => downgrade(r, "period_end")}>At period end</Button>
+                        )}
+                        <Button size="sm" variant="destructive" disabled={busy === r.id}
+                          onClick={() => downgrade(r, "immediate")}>Now</Button>
+                      </div>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>
