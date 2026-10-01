@@ -5,7 +5,6 @@ import {
   generateIllustrations,
   retryIllustrations,
   regeneratePageIllustration,
-  type IllustrationJobResponse,
   type IllustrationResponse,
 } from "@/api/illustrations.api";
 // Phase 3/4 — client wrappers for SEL story orchestration + illustration.
@@ -435,8 +434,6 @@ export async function illustrateSelStory(
   console.info("[illustrations] backend core", { trigger: meta.trigger ?? "user", source: meta.source ?? "unknown", pages: requested.length });
 
   const isReady = (i: IllustrationResponse) => i.status === "COMPLETED" && !!i.imageUrl;
-  const wanted = (state: IllustrationJobResponse) =>
-    requested.length ? state.illustrations.filter((i) => requested.includes(i.pageNumber)) : state.illustrations;
 
   try {
     let state = await fetchIllustrations(storyId);
@@ -458,7 +455,6 @@ export async function illustrateSelStory(
 
     const byPage = new Map(state.illustrations.map((i) => [i.pageNumber, i]));
     const indexes = requested.length ? requested : state.illustrations.map((i) => i.pageNumber);
-    void wanted;
     return {
       storyId,
       illustrations: indexes.map((index) => {
