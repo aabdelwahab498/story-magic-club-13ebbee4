@@ -1,5 +1,13 @@
 import { waitForCanonicalStoryPdf } from "@/api/storyExports.api";
 import { ApiError } from "@/api/errors";
+import {
+  fetchIllustrations,
+  generateIllustrations,
+  retryIllustrations,
+  regeneratePageIllustration,
+  type IllustrationJobResponse,
+  type IllustrationResponse,
+} from "@/api/illustrations.api";
 // Phase 3/4 — client wrappers for SEL story orchestration + illustration.
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -401,37 +409,90 @@ export class SubscriptionRequiredError extends Error {
   }
 }
 
+const ILLUSTRATION_ACTIVE_STATES = new Set(["GENERATING", "PENDING", "PROCESSING", "QUEUED", "IN_PROGRESS", "RUNNING"]);
+const ILLUSTRATION_POLL_MS = 3000;
+const ILLUSTRATION_TIMEOUT_MS = 5 * 60 * 1000;
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Persisted-story illustrations — Backend Core only.
+ * Operation is chosen from canonical state so completed pages are never redrawn:
+ *  - all requested pages ready → no POST
+ *  - job already running → poll only
+ *  - no job yet → POST /media/stories/:id/illustrations
+ *  - partial / failed → POST /media/stories/:id/illustrations/retry
+ * Then polls GET /media/stories/:id/illustrations until terminal.
+ */
 export async function illustrateSelStory(
   input: IllustrateInput,
   meta: { trigger?: "user" | "story_completion" | "story_recovery"; source?: string } = {},
+  opts: { pollMs?: number; timeoutMs?: number } = {},
 ): Promise<IllustrateResponse> {
-  const trigger = meta.trigger ?? "user";
-  const source = meta.source ?? "unknown";
-  console.info("[illustrate-story] authenticated invoke", { trigger, source, pages: input.pages?.length });
+  const storyId = input.storyId;
+  if (!storyId) throw new Error("missing_story_id");
+  const requested = (input.pages ?? []).map((p) => p.index);
+  console.info("[illustrations] backend core", { trigger: meta.trigger ?? "user", source: meta.source ?? "unknown", pages: requested.length });
 
-  const { data, error } = await supabase.functions.invoke("illustrate-story", {
-    body: { ...input, trigger, triggerSource: source },
-  });
-  if (error) {
-    // Surface the function's own error code (e.g. missing_or_invalid_fields)
-    // so the UI shows a normalized message instead of a generic failure.
-    const ctx = (error as { context?: { status?: number; json?: () => Promise<unknown> } }).context;
-    let code = "";
-    try {
-      const payload = ctx?.json ? ((await ctx.json()) as { error?: string; message?: string }) : null;
-      code = payload?.message || payload?.error || "";
-    } catch { /* body already consumed or not JSON */ }
-    if (code) {
-      const err = new Error(code) as Error & { status?: number };
-      err.status = ctx?.status;
-      throw err;
+  const isReady = (i: IllustrationResponse) => i.status === "COMPLETED" && !!i.imageUrl;
+  const wanted = (state: IllustrationJobResponse) =>
+    requested.length ? state.illustrations.filter((i) => requested.includes(i.pageNumber)) : state.illustrations;
+
+  try {
+    let state = await fetchIllustrations(storyId);
+    const allReady = requested.length > 0 && requested.every((idx) => state.illustrations.some((i) => i.pageNumber === idx && isReady(i)));
+
+    if (!allReady && !ILLUSTRATION_ACTIVE_STATES.has(state.jobStatus)) {
+      const hasJob = state.jobStatus !== "NONE" && state.illustrations.length > 0;
+      if (hasJob) await retryIllustrations(storyId);
+      else await generateIllustrations(storyId);
+      state = await fetchIllustrations(storyId);
     }
-    throw error;
+
+    const deadline = Date.now() + (opts.timeoutMs ?? ILLUSTRATION_TIMEOUT_MS);
+    const pollMs = opts.pollMs ?? ILLUSTRATION_POLL_MS;
+    while (!allReady && ILLUSTRATION_ACTIVE_STATES.has(state.jobStatus) && Date.now() < deadline) {
+      await sleep(pollMs);
+      state = await fetchIllustrations(storyId);
+    }
+
+    const byPage = new Map(state.illustrations.map((i) => [i.pageNumber, i]));
+    const indexes = requested.length ? requested : state.illustrations.map((i) => i.pageNumber);
+    void wanted;
+    return {
+      storyId,
+      illustrations: indexes.map((index) => {
+        const i = byPage.get(index);
+        if (i && isReady(i)) return { index, imageUrl: i.imageUrl, status: "ready" };
+        const still = ILLUSTRATION_ACTIVE_STATES.has(state.jobStatus);
+        return { index, imageUrl: null, status: "failed", error: still ? "illustration_timeout" : (i?.status === "FAILED" ? "illustration_failed" : "illustration_missing") };
+      }),
+    };
+  } catch (err) {
+    if (err instanceof ApiError && (err.status === 402 || err.status === 403)) {
+      throw new SubscriptionRequiredError("illustrations");
+    }
+    throw err;
   }
-  if ((data as { blocked?: boolean })?.blocked) {
-    throw new SubscriptionRequiredError((data as { feature?: string }).feature ?? "illustrations");
+}
+
+/** Explicit single-page redraw — Backend Core `POST /media/stories/:id/illustrations/:page/regenerate`. */
+export async function regenerateSelStoryPage(storyId: string, pageNumber: number, opts: { pollMs?: number; timeoutMs?: number } = {}): Promise<IllustrateResponse> {
+  try {
+    await regeneratePageIllustration(storyId, pageNumber);
+  } catch (err) {
+    if (err instanceof ApiError && (err.status === 402 || err.status === 403)) throw new SubscriptionRequiredError("illustrations");
+    throw err;
   }
-  return data as IllustrateResponse;
+  const deadline = Date.now() + (opts.timeoutMs ?? ILLUSTRATION_TIMEOUT_MS);
+  let state = await fetchIllustrations(storyId);
+  while (ILLUSTRATION_ACTIVE_STATES.has(state.jobStatus) && Date.now() < deadline) {
+    await sleep(opts.pollMs ?? ILLUSTRATION_POLL_MS);
+    state = await fetchIllustrations(storyId);
+  }
+  const p = state.illustrations.find((i) => i.pageNumber === pageNumber);
+  const ok = !!p && p.status === "COMPLETED" && !!p.imageUrl;
+  return { storyId, illustrations: [{ index: pageNumber, imageUrl: ok ? p!.imageUrl : null, status: ok ? "ready" : "failed", error: ok ? undefined : "illustration_failed" }] };
 }
 
 
