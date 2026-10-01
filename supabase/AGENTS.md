@@ -1,0 +1,6 @@
+# Supabase / Edge Function Rules
+
+- Service-role key only inside edge functions; every function validates `Authorization` via `auth.getUser()`, uses `_shared/cors.ts` and `_shared/rateLimit.ts` — no client-side privilege.
+- User input passes `_shared/moderation.ts` before AI calls; AI-heavy functions charge via `_shared/quota.ts`; errors return `{ success:false, code, message }` — consistent safety and billing.
+- Credit/user-data actions log to `ai_audit_logs` — auditability.
+- Paid picture credits: every plan activation calls `apply_plan_credit_allocation` (Policy A replace, idempotent via `plan_credit_fulfillments`), plan from `resolve_effective_plan_tier` — one replay-safe path for manual, Paddle, recovery and reset.
