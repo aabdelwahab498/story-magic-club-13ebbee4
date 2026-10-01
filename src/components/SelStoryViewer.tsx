@@ -340,7 +340,7 @@ export const SelStoryViewer = ({ story, onBack }: Props) => {
       // this retry credit-safe and ready pages are always reused.
       if (!result.ok) automaticBatchStartedRef.current = null;
     });
-  }, [user, subLoading, canIllustrate, story.story_id, pages.length]);
+  }, [user?.id, subLoading, canIllustrate, story.story_id, pages.length]);
 
   const handleIllustrate = () => runIllustrate(pages);
   /**
