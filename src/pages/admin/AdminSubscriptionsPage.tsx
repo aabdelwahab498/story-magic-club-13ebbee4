@@ -4,6 +4,7 @@ import { Loader2, CheckCircle2, XCircle, Clock, CreditCard, AlertCircle } from "
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import ImmediateDowngradeDialog from "./ImmediateDowngradeDialog";
 
 type SubRow = {
   id: string;
@@ -76,20 +77,49 @@ const AdminSubscriptionsPage = () => {
     },
   });
 
-  const downgrade = async (r: SubRow, mode: "immediate" | "period_end") => {
-    const msg = mode === "immediate"
-      ? `Downgrade this ${r.plan_tier} customer to Free NOW? Paid access and paid credits end immediately.`
-      : `Downgrade this ${r.plan_tier} customer to Free when the paid period ends?`;
-    if (!window.confirm(msg)) return;
+  const [nowTarget, setNowTarget] = useState<SubRow | null>(null);
+
+  const runDowngrade = async (r: SubRow, mode: "immediate" | "period_end") => {
     setBusy(r.id);
-    const { data, error } = await supabase.rpc("admin_downgrade_subscription", {
-      _user_id: r.user_id, _mode: mode,
-    });
-    setBusy(null);
-    if (error) { toast.error(error.message); return; }
-    const res = data as { applied?: boolean } | null;
-    toast.success(res?.applied ? "Downgrade recorded" : "Already on Free — nothing changed");
-    qc.invalidateQueries({ queryKey: ["admin-all-subs"] });
+    try {
+      // Re-read the live row; never act on stale UI state.
+      const { data: live, error: readErr } = await supabase
+        .from("user_subscriptions")
+        .select("id,user_id,plan_tier,status,cancel_at_period_end,expires_at")
+        .eq("id", r.id)
+        .maybeSingle();
+      if (readErr) { toast.error(readErr.message); return; }
+      const changed =
+        !live ||
+        live.status !== "active" ||
+        live.user_id !== r.user_id ||
+        live.plan_tier !== r.plan_tier ||
+        live.plan_tier === "free" ||
+        !!live.cancel_at_period_end !== !!r.cancel_at_period_end ||
+        (live.expires_at ?? null) !== (r.expires_at ?? null);
+      if (changed) {
+        toast.warning("This subscription changed since you opened it. Nothing was done — list refreshed.");
+        qc.invalidateQueries({ queryKey: ["admin-all-subs"] });
+        return;
+      }
+      const { data, error } = await supabase.rpc("admin_downgrade_subscription", {
+        _user_id: r.user_id, _mode: mode,
+      });
+      if (error) { toast.error(error.message); return; }
+      const res = data as { applied?: boolean } | null;
+      toast.success(res?.applied ? "Downgrade recorded" : "Already on Free — nothing changed");
+      qc.invalidateQueries({ queryKey: ["admin-all-subs"] });
+    } finally {
+      setBusy(null);
+      setNowTarget(null);
+    }
+  };
+
+  const downgradeAtPeriodEnd = (r: SubRow) => {
+    if (!r.expires_at) return;
+    const msg = `Schedule downgrade of this ${r.plan_tier} customer (${r.user_id}) to Free at period end?\n\nPaid access remains until the current paid period ends (${new Date(r.expires_at).toLocaleDateString()}).`;
+    if (!window.confirm(msg)) return;
+    void runDowngrade(r, "period_end");
   };
 
   const paddleQ = useQuery({
@@ -138,6 +168,12 @@ const AdminSubscriptionsPage = () => {
 
   return (
     <div className="space-y-5">
+      <ImmediateDowngradeDialog
+        target={nowTarget}
+        busy={!!nowTarget && busy === nowTarget.id}
+        onCancel={() => setNowTarget(null)}
+        onConfirm={() => nowTarget && void runDowngrade(nowTarget, "immediate")}
+      />
       <header>
         <h1 className="text-2xl font-extrabold">
           Subscriptions & Payments Status
@@ -211,13 +247,21 @@ const AdminSubscriptionsPage = () => {
                   <td className="p-3 whitespace-nowrap">{r.expires_at ? new Date(r.expires_at).toLocaleDateString() : "—"}</td>
                   <td className="p-3 whitespace-nowrap">
                     {r.status === "active" && r.plan_tier !== "free" && (
-                      <div className="flex gap-1">
-                        {r.expires_at && !r.cancel_at_period_end && (
-                          <Button size="sm" variant="outline" disabled={busy === r.id}
-                            onClick={() => downgrade(r, "period_end")}>At period end</Button>
+                      <div className="flex flex-col gap-1 items-start">
+                        <div className="flex gap-1">
+                          {!r.cancel_at_period_end && (
+                            <Button size="sm" variant="outline" disabled={busy === r.id || !r.expires_at}
+                              title={r.expires_at
+                                ? "Paid access remains until the current paid period ends."
+                                : "No end date — period-end downgrade is not available."}
+                              onClick={() => downgradeAtPeriodEnd(r)}>At period end</Button>
+                          )}
+                          <Button size="sm" variant="destructive" disabled={busy === r.id}
+                            onClick={() => setNowTarget(r)}>Immediate…</Button>
+                        </div>
+                        {!r.expires_at && (
+                          <span className="text-[10px] text-muted-foreground">No end date: period-end unavailable</span>
                         )}
-                        <Button size="sm" variant="destructive" disabled={busy === r.id}
-                          onClick={() => downgrade(r, "immediate")}>Now</Button>
                       </div>
                     )}
                   </td>
