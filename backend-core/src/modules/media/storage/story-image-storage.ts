@@ -14,12 +14,12 @@ const CANONICAL_RE = /^stories\/[A-Za-z0-9_-]{1,128}\/illustrations\/[^/]+$/;
 const UUID = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}';
 const LEGACY_RE = new RegExp(`^${UUID}/${UUID}/[^/]+$`);
 
-export function isLegacyStoryImagePath(path: string | null | undefined): path is string {
+export function isLegacyStoryImagePath(path: string | null | undefined): boolean {
   return !!path && !path.includes('..') && LEGACY_RE.test(path);
 }
 
 /** True for canonical OR legacy story-image object paths. */
-export function isCanonicalStoryImagePath(path: string | null | undefined): path is string {
+export function isCanonicalStoryImagePath(path: string | null | undefined): boolean {
   if (!path || path.includes('..')) return false;
   return CANONICAL_RE.test(path) || LEGACY_RE.test(path);
 }
@@ -45,7 +45,7 @@ export function resolveStoryImagePath(page: {
   storagePath?: string | null;
   imageUrl?: string | null;
 }): string | null {
-  if (isCanonicalStoryImagePath(page.storagePath)) return page.storagePath;
+  if (page.storagePath && isCanonicalStoryImagePath(page.storagePath)) return page.storagePath;
   return extractStoryImagePath(page.imageUrl);
 }
 
