@@ -11,6 +11,7 @@ import {
 import { SubscriptionsService } from '../../subscriptions/subscriptions.service.js';
 import { MetricsService } from '../../metrics/metrics.service.js';
 import JSZip from 'jszip';
+import { signStoryImage } from '../storage/story-image-storage.js';
 
 @Injectable()
 export class IllustratedStoryExportService {
@@ -118,22 +119,24 @@ export class IllustratedStoryExportService {
     const audioMedia = media?.find((m) => m.type === 'AUDIO');
 
     const mediaMetadata = illustrationMedia?.metadata as
-      | { pages?: { pageNumber: number; imageUrl: string; status: string }[] }
+      | { pages?: { pageNumber: number; imageUrl?: string | null; storagePath?: string | null; status: string }[] }
       | undefined;
 
     const audioUrl = story.audio_url || (audioMedia?.status === 'COMPLETED' ? audioMedia.metadata?.audioUrl : null);
 
-    const pages = pagesText.map((text, i) => {
+    // Exports resolve a fresh signed URL from the object path (legacy public URLs derived).
+    const pages = await Promise.all(pagesText.map(async (text, i) => {
       const pageNum = i + 1;
       const illustration = mediaMetadata?.pages?.find(
         (p) => p.pageNumber === pageNum && p.status === 'COMPLETED',
       );
+      const signed = illustration ? await signStoryImage(supabase, illustration) : null;
       return {
         pageNumber: pageNum,
         text,
-        imageUrl: illustration?.imageUrl || null,
+        imageUrl: signed?.imageUrl || null,
       };
-    });
+    }));
 
     return {
       storyId: story.id,

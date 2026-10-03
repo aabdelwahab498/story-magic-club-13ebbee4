@@ -11,6 +11,7 @@ import {
   USAGE_EVENTS,
 } from '../credits/credits.constants.js';
 import { SubscriptionsService } from '../subscriptions/subscriptions.service.js';
+import { signStoryImage } from './storage/story-image-storage.js';
 
 @Injectable()
 export class MediaService {
@@ -358,7 +359,23 @@ export class MediaService {
     };
   }
 
-  async getIllustrations(storyId: string) {
+  /** Owner (story_requests/ai_story_history) or admin/super_admin may read story images. */
+  private async assertStoryImageAccess(storyId: string, userId: string) {
+    const supabase = this.supabaseService.getAdminClient();
+    const [{ data: req }, { data: hist }] = await Promise.all([
+      supabase.from('story_requests').select('user_id').eq('id', storyId).maybeSingle(),
+      supabase.from('ai_story_history').select('user_id').eq('id', storyId).maybeSingle(),
+    ]);
+    if (req?.user_id === userId || hist?.user_id === userId) return;
+    for (const role of ['admin', 'super_admin']) {
+      const { data } = await supabase.rpc('has_role', { _user_id: userId, _role: role });
+      if (data === true) return;
+    }
+    throw new NotFoundException(`Story ${storyId} not found`);
+  }
+
+  async getIllustrations(storyId: string, userId?: string) {
+    if (userId) await this.assertStoryImageAccess(storyId, userId);
     const allMedia = await this.getMediaForStory(storyId);
     const illustrationJob = allMedia.find((m) => m.type === 'ILLUSTRATION');
 
@@ -373,7 +390,7 @@ export class MediaService {
     }
 
     const metadata = illustrationJob.metadata;
-    const illustrations = metadata?.pages || [];
+    const illustrations: any[] = [...(metadata?.pages || [])];
 
     // Legacy fallback for records created during MVP
     if (metadata?.illustration && illustrations.length === 0) {
@@ -384,15 +401,25 @@ export class MediaService {
       });
     }
 
+    // Private-storage contract: return fresh signed URLs derived from object paths.
+    const admin = this.supabaseService.getAdminClient();
+    const signed = await Promise.all(
+      illustrations.map(async (p) => {
+        if (p.status !== 'COMPLETED') return { ...p, imageUrl: null };
+        const { storagePath, imageUrl } = await signStoryImage(admin, p);
+        return { ...p, storagePath, imageUrl };
+      }),
+    );
+
     return {
       jobStatus: illustrationJob.status,
-      totalPages: metadata?.totalPages || illustrations.length,
+      totalPages: metadata?.totalPages || signed.length,
       completedPages:
         metadata?.completedPages ||
         (illustrationJob.status === 'COMPLETED' ? 1 : 0),
       failedPages:
         metadata?.failedPages || (illustrationJob.status === 'FAILED' ? 1 : 0),
-      illustrations,
+      illustrations: signed,
     };
   }
 

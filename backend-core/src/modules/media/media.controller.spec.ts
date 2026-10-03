@@ -105,8 +105,8 @@ describe('MediaController', () => {
       ];
       jest.spyOn(service, 'getIllustrations').mockResolvedValue(mockResult);
 
-      const result = await controller.getIllustrationsForStory('story-1');
-      expect(service.getIllustrations).toHaveBeenCalledWith('story-1');
+      const result = await controller.getIllustrationsForStory('story-1', { id: 'user-1' } as any);
+      expect(service.getIllustrations).toHaveBeenCalledWith('story-1', 'user-1');
       expect(result).toEqual(mockResult);
     });
   });
