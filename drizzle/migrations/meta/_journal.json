@@ -141,6 +141,13 @@
       "when": 1791041001464,
       "tag": "0019_story_quota_expiry_guard",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1791043159234,
+      "tag": "0020_0020_illustration_credit_reservation_authenticated",
+      "breakpoints": true
     }
   ]
 }
