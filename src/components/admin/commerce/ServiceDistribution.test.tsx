@@ -38,7 +38,6 @@ import {
   GiveCourseWizard,
   InvitationDialog,
   QuickActions,
-  BACKEND_REQUIRED_MSG,
 } from "./ServiceDistribution";
 import { adminDistributionApi } from "@/api/adminCommerce.api";
 import AdminCommerceHubPage from "@/pages/admin/AdminCommerceHubPage";
