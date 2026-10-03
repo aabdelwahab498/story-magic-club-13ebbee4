@@ -155,6 +155,13 @@
       "when": 1791046776212,
       "tag": "0021_0021_story_images_owner_read_policy",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1791048264183,
+      "tag": "0022_0022_story_images_legacy_path_read",
+      "breakpoints": true
     }
   ]
 }
