@@ -184,6 +184,7 @@ describe('MediaService', () => {
       expect(result.illustrations[0]).toEqual({
         pageNumber: 1,
         imageUrl: 'http://img.com',
+        storagePath: null,
         status: 'COMPLETED',
       });
     });

@@ -3497,6 +3497,10 @@ export type Database = {
         Args: { _months?: number; _request_id: string }
         Returns: string
       }
+      can_read_story_image: {
+        Args: { _object_name: string; _user_id: string }
+        Returns: boolean
+      }
       check_story_quota: { Args: { _user_id: string }; Returns: Json }
       cleanup_rate_limit_data: { Args: never; Returns: undefined }
       cleanup_rate_limit_events: { Args: never; Returns: number }

@@ -59,8 +59,11 @@ export class MediaController {
   }
 
   @Get('stories/:id/illustrations')
-  async getIllustrationsForStory(@Param('id') storyId: string) {
-    return this.mediaService.getIllustrations(storyId);
+  async getIllustrationsForStory(
+    @Param('id') storyId: string,
+    @CurrentUser() user: UserContext,
+  ) {
+    return this.mediaService.getIllustrations(storyId, user.id);
   }
 
   @Get('media/:id/status')

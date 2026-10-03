@@ -1,3 +1,4 @@
+import { extractStoryImagePath } from '../storage/story-image-storage.js';
 import { Injectable, Logger } from '@nestjs/common';
 import { SceneExtractorService } from './scene-extractor.service.js';
 import { IllustrationPromptBuilder } from './illustration-prompt.builder.js';
@@ -140,6 +141,7 @@ export class IllustrationService {
           pages.push({
             pageNumber: scene.pageNumber,
             imageUrl: result.url,
+            storagePath: extractStoryImagePath(result.metadata?.path ?? result.url),
             status: 'COMPLETED',
           });
           completedPages++;
