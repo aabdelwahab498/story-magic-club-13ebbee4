@@ -30,3 +30,27 @@ describe('story-image-storage', () => {
     expect(await signStoryImage(admin, { storagePath: P })).toEqual({ storagePath: P, imageUrl: null });
   });
 });
+
+describe('story-image-storage legacy paths (4B1.1)', () => {
+  const L = '2213224c-34c4-4a15-996a-84ae613d5fec/b0994a94-a0a0-4562-beeb-efbe6a9387cb/page-1.png';
+  it('accepts real legacy path directly and from public/signed URLs', () => {
+    expect(extractStoryImagePath(L)).toBe(L);
+    expect(extractStoryImagePath(`https://x.supabase.co/storage/v1/object/public/story-images/${L}`)).toBe(L);
+    expect(extractStoryImagePath(`https://x.supabase.co/storage/v1/object/sign/story-images/${L}?token=t`)).toBe(L);
+  });
+  it('accepts real canonical path', () => {
+    const C = 'stories/023c837c-b91d-42da-977c-b110e7addefa/illustrations/page-1.jpg';
+    expect(resolveStoryImagePath({ storagePath: C })).toBe(C);
+  });
+  it('rejects malformed legacy paths', () => {
+    expect(extractStoryImagePath('not-a-uuid/b0994a94-a0a0-4562-beeb-efbe6a9387cb/p.png')).toBeNull();
+    expect(extractStoryImagePath('2213224c-34c4-4a15-996a-84ae613d5fec/p.png')).toBeNull();
+    expect(extractStoryImagePath('2213224c-34c4-4a15-996a-84ae613d5fec/b0994a94-a0a0-4562-beeb-efbe6a9387cb/x/p.png')).toBeNull();
+  });
+  it('signs legacy path', async () => {
+    const createSignedUrl = jest.fn().mockResolvedValue({ data: { signedUrl: 'https://s' }, error: null });
+    const admin: any = { storage: { from: jest.fn(() => ({ createSignedUrl })) } };
+    expect(await signStoryImage(admin, { imageUrl: `https://x/storage/v1/object/public/story-images/${L}` })).toEqual({ storagePath: L, imageUrl: 'https://s' });
+    expect(createSignedUrl).toHaveBeenCalledWith(L, 3600);
+  });
+});
