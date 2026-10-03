@@ -25,12 +25,12 @@ export class AdminService {
     ] = await Promise.all([
       supabase.from('profiles').select('*', { count: 'exact', head: true }),
       supabase.from('profiles').select('*', { count: 'exact', head: true }).gte('created_at', new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString()),
-      supabase.from('user_subscriptions').select('*', { count: 'exact', head: true }).eq('plan_id', 'free'), // Assuming 'free' is the slug/ID
-      supabase.from('user_subscriptions').select('*', { count: 'exact', head: true }).neq('plan_id', 'free').eq('status', 'ACTIVE'),
+      supabase.from('user_subscriptions').select('*', { count: 'exact', head: true }).eq('plan_tier', 'free'),
+      supabase.from('user_subscriptions').select('*', { count: 'exact', head: true }).neq('plan_tier', 'free').eq('status', 'active'),
       supabase.from('payment_transactions').select('amount').eq('status', 'SUCCESS').gte('created_at', new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString()),
-      supabase.from('usage_events').select('*', { count: 'exact', head: true }).eq('feature_slug', 'story_generation'),
-      supabase.from('usage_events').select('*', { count: 'exact', head: true }).eq('feature_slug', 'illustration_generation'),
-      supabase.from('usage_events').select('*', { count: 'exact', head: true }).eq('feature_slug', 'pdf_export'),
+      supabase.from('usage_events').select('*', { count: 'exact', head: true }).eq('event_type', 'STORY_CREATED'),
+      supabase.from('usage_events').select('*', { count: 'exact', head: true }).eq('event_type', 'ILLUSTRATION_JOB_STARTED'),
+      supabase.from('usage_events').select('*', { count: 'exact', head: true }).eq('event_type', 'PDF_EXPORTED'),
       supabase.from('ai_usage_costs').select('estimated_cost')
     ]);
 
@@ -103,15 +103,15 @@ export class AdminService {
 
     const { data: subscriptions, error } = await supabase
       .from('user_subscriptions')
-      .select('id, user_id, plan_id, status, current_period_end, created_at');
-    
+      .select('id, user_id, plan_tier, status, expires_at, created_at');
+
     if (error) {
       this.logger.error(`Error fetching subscriptions: ${error.message}`);
       throw new Error('Failed to fetch subscriptions');
     }
 
-    const active = subscriptions?.filter(s => s.status === 'ACTIVE').length || 0;
-    const cancelled = subscriptions?.filter(s => s.status === 'CANCELLED').length || 0;
+    const active = subscriptions?.filter(s => s.status === 'active').length || 0;
+    const cancelled = subscriptions?.filter(s => s.status === 'cancelled').length || 0;
 
     return {
       active,
@@ -130,10 +130,10 @@ export class AdminService {
       { count: pdfExports },
       { data: creditTransactions }
     ] = await Promise.all([
-      supabase.from('usage_events').select('*', { count: 'exact', head: true }).eq('feature_slug', 'story_generation'),
-      supabase.from('usage_events').select('*', { count: 'exact', head: true }).eq('feature_slug', 'illustration_generation'),
-      supabase.from('usage_events').select('*', { count: 'exact', head: true }).eq('feature_slug', 'pdf_export'),
-      supabase.from('credit_transactions').select('amount').eq('type', 'USAGE')
+      supabase.from('usage_events').select('*', { count: 'exact', head: true }).eq('event_type', 'STORY_CREATED'),
+      supabase.from('usage_events').select('*', { count: 'exact', head: true }).eq('event_type', 'ILLUSTRATION_JOB_STARTED'),
+      supabase.from('usage_events').select('*', { count: 'exact', head: true }).eq('event_type', 'PDF_EXPORTED'),
+      supabase.from('credit_transactions').select('amount').eq('transaction_type', 'USAGE')
     ]);
 
     const creditsConsumed = (creditTransactions || []).reduce((acc, curr) => acc + Math.abs(curr.amount || 0), 0);
