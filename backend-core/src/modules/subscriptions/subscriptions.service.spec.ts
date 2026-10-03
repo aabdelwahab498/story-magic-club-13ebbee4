@@ -55,41 +55,66 @@ describe('SubscriptionsService', () => {
 
   describe('getUserSubscription', () => {
     it('should return subscription details', async () => {
-      mockSupabaseBuilder.maybeSingle.mockResolvedValueOnce({
-        data: {
-          status: 'ACTIVE',
-          plan_id: 'plan-1',
-          subscription_plans: {
-            slug: 'PREMIUM',
-            plan_features: [{ feature_key: 'STORY_GENERATION', enabled: true }],
-            plan_limits: [],
+      mockSupabaseBuilder.maybeSingle
+        .mockResolvedValueOnce({
+          data: { status: 'active', plan_tier: 'pro' },
+          error: null,
+        })
+        .mockResolvedValueOnce({
+          data: {
+            tier: 'pro',
+            allow_illustrations: true,
+            allow_pdf: true,
+            allow_audio: true,
+            allow_byok: false,
+            monthly_story_limit: 999,
+            daily_story_limit: 100,
+            illustration_credits: 100,
           },
-        },
-        error: null,
-      });
+          error: null,
+        });
 
       const result = await service.getUserSubscription('user-1');
-      expect(result.plan).toEqual('PREMIUM');
-      expect(result.status).toEqual('ACTIVE');
+      expect(result.plan).toEqual('pro');
+      expect(result.status).toEqual('active');
       expect(result.features).toContain('STORY_GENERATION');
+      expect(result.features).toContain('AUDIO_NARRATION');
+      expect(result.limits['STORIES_PER_MONTH']).toEqual(999);
     });
 
-    it('should fallback to FREE if no active subscription', async () => {
-      mockSupabaseBuilder.maybeSingle.mockResolvedValueOnce({ data: null, error: { message: 'Not found' } });
-      mockSupabaseBuilder.single.mockResolvedValueOnce({
-        data: {
-          id: 'free-plan-id',
-          slug: 'FREE',
-          plan_features: [{ feature_key: 'STORY_GENERATION', enabled: true }],
-          plan_limits: [],
-        },
-        error: null,
-      });
+    it('should fallback to free if no active subscription', async () => {
+      mockSupabaseBuilder.maybeSingle
+        .mockResolvedValueOnce({ data: null, error: null })
+        .mockResolvedValueOnce({
+          data: {
+            tier: 'free',
+            allow_illustrations: false,
+            allow_pdf: false,
+            allow_audio: false,
+            allow_byok: false,
+            monthly_story_limit: 5,
+            daily_story_limit: 2,
+            illustration_credits: 10,
+          },
+          error: null,
+        });
 
       const result = await service.getUserSubscription('user-1');
-      expect(result.plan).toEqual('FREE');
-      expect(result.status).toEqual('ACTIVE');
+      expect(result.plan).toEqual('free');
+      expect(result.status).toEqual('active');
       expect(result.features).toContain('STORY_GENERATION');
+      expect(result.features).not.toContain('AUDIO_NARRATION');
+    });
+
+    it('should throw instead of silently degrading to free on query error', async () => {
+      mockSupabaseBuilder.maybeSingle.mockResolvedValueOnce({
+        data: null,
+        error: { message: 'column "plan_id" does not exist' },
+      });
+
+      await expect(service.getUserSubscription('user-1')).rejects.toThrow(
+        'Failed to load subscription',
+      );
     });
   });
 
