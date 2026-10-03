@@ -115,39 +115,34 @@ export class SubscriptionsService {
     try {
       const { data: plans, error } = await client
         .from('subscription_plans')
-        .select(`
-          id, 
-          name, 
-          slug, 
-          description, 
-          price_usd, 
-          price_egp, 
-          is_featured,
-          plan_features ( feature_key, enabled ),
-          plan_limits ( limit_key, limit_value )
-        `)
+        .select(
+          'id, name, tier, description, price_usd, price_egp, is_featured, allow_illustrations, allow_pdf, allow_audio, allow_byok, monthly_story_limit, daily_story_limit, illustration_credits',
+        )
         .eq('active', true)
         .order('sort_order');
-        
+
       if (error || !plans) {
         this.logger.error('Failed to fetch active plans', error);
         return [];
       }
 
       return plans.map((p: any) => {
-        const features = p.plan_features
-          ?.filter((f: any) => f.enabled)
-          .map((f: any) => f.feature_key) || [];
-          
-        const limits: Record<string, number | null> = {};
-        p.plan_limits?.forEach((l: any) => {
-          limits[l.limit_key] = l.limit_value;
-        });
+        const features: string[] = ['STORY_GENERATION'];
+        if (p.allow_illustrations) features.push('ILLUSTRATIONS');
+        if (p.allow_pdf) features.push('PDF_EXPORT');
+        if (p.allow_audio) features.push('AUDIO_NARRATION');
+        if (p.allow_byok) features.push('BYOK');
+
+        const limits: Record<string, number | null> = {
+          STORIES_PER_MONTH: p.monthly_story_limit ?? null,
+          STORIES_PER_DAY: p.daily_story_limit ?? null,
+          ILLUSTRATION_CREDITS: p.illustration_credits ?? null,
+        };
 
         return {
           id: p.id,
           name: p.name,
-          slug: p.slug,
+          slug: p.tier,
           description: p.description,
           price_usd: p.price_usd,
           price_egp: p.price_egp,
