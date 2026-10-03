@@ -32,6 +32,17 @@ const MP3_BYTES_PER_SECOND = 6000; // 48 kbps mono
 export const AUDIO_TTL_DAYS = 30;
 
 /**
+ * Narration profile — slower, story-like delivery (Najmah Story Narration V1).
+ * Bumping `version` invalidates all previously cached MP3s.
+ */
+export const NARRATION_PROFILE = {
+  version: "najmah-story-v1",
+  rate: "-18%",
+  pitch: "-2Hz",
+  volume: "+0%",
+} as const;
+
+/**
  * Ordered provider chain — first entry is the primary. Adding ElevenLabs or
  * Azure Speech means implementing `TtsProvider` and appending it here; no
  * other file changes required.
@@ -104,6 +115,10 @@ export async function generateSpeech(
       voice,
       language,
       provider: provider.id,
+      profileVersion: NARRATION_PROFILE.version,
+      rate: NARRATION_PROFILE.rate,
+      pitch: NARRATION_PROFILE.pitch,
+      volume: NARRATION_PROFILE.volume,
     });
     const filename = `${cacheKey}.mp3`;
     const path = `${args.userId}/${filename}`;
@@ -150,7 +165,15 @@ export async function generateSpeech(
       const audioParts: Uint8Array[] = [];
       for (const [i, chunk] of chunks.entries()) {
         const bytes = await withRetry(
-          () => provider.synthesize({ text: chunk, voice, signal: args.signal }),
+          () =>
+            provider.synthesize({
+              text: chunk,
+              voice,
+              rate: NARRATION_PROFILE.rate,
+              pitch: NARRATION_PROFILE.pitch,
+              volume: NARRATION_PROFILE.volume,
+              signal: args.signal,
+            }),
           {
             attempts: CHUNK_MAX_ATTEMPTS,
             signal: args.signal,

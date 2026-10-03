@@ -55,12 +55,20 @@ export async function computeCacheKey(input: {
   voice: string;
   language: string;
   provider?: string;
+  profileVersion?: string;
+  rate?: string;
+  pitch?: string;
+  volume?: string;
 }): Promise<string> {
   const norm = [
     (input.text ?? "").replace(/\s+/g, " ").trim(),
     (input.voice ?? "").trim().toLowerCase(),
     (input.language ?? "").trim().toLowerCase(),
     (input.provider ?? "").trim().toLowerCase(),
+    (input.profileVersion ?? "").trim().toLowerCase(),
+    (input.rate ?? "").trim().toLowerCase(),
+    (input.pitch ?? "").trim().toLowerCase(),
+    (input.volume ?? "").trim().toLowerCase(),
   ].join("|");
   const bytes = new TextEncoder().encode(norm);
   const digest = await crypto.subtle.digest("SHA-256", bytes);
