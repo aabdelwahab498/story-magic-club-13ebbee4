@@ -115,6 +115,10 @@ export async function generateSpeech(
       voice,
       language,
       provider: provider.id,
+      profileVersion: NARRATION_PROFILE.version,
+      rate: NARRATION_PROFILE.rate,
+      pitch: NARRATION_PROFILE.pitch,
+      volume: NARRATION_PROFILE.volume,
     });
     const filename = `${cacheKey}.mp3`;
     const path = `${args.userId}/${filename}`;
@@ -161,7 +165,15 @@ export async function generateSpeech(
       const audioParts: Uint8Array[] = [];
       for (const [i, chunk] of chunks.entries()) {
         const bytes = await withRetry(
-          () => provider.synthesize({ text: chunk, voice, signal: args.signal }),
+          () =>
+            provider.synthesize({
+              text: chunk,
+              voice,
+              rate: NARRATION_PROFILE.rate,
+              pitch: NARRATION_PROFILE.pitch,
+              volume: NARRATION_PROFILE.volume,
+              signal: args.signal,
+            }),
           {
             attempts: CHUNK_MAX_ATTEMPTS,
             signal: args.signal,
