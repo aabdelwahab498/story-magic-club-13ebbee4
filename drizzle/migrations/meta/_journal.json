@@ -134,6 +134,13 @@
       "when": 1790833116278,
       "tag": "0018_admin_plan_001b_superadmin_downgrade",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1791041001464,
+      "tag": "0019_story_quota_expiry_guard",
+      "breakpoints": true
     }
   ]
 }
