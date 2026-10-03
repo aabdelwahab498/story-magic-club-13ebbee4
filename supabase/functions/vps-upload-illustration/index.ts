@@ -1,6 +1,8 @@
 /**
  * vps-upload-illustration — bridge for the external Najmah VPS worker to
- * upload illustration bytes into the existing public `story-images` bucket.
+ * upload illustration bytes into the `story-images` bucket (public or private).
+ * Canonical object `path` is the authority; `imageUrl` is legacy compatibility
+ * only and is null once the bucket is private (callers must sign from `path`).
  * Auth: dedicated shared secret header (X-Najmah-Worker-Secret). Never logged.
  */
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -76,7 +78,6 @@ Deno.serve(async (req) => {
     console.error("vps-upload-illustration bucket lookup failed", bucketErr?.message);
     return json(500, { ok: false, error: "BUCKET_LOOKUP_FAILED" });
   }
-  if (!bucket.public) return json(409, { ok: false, error: "STORY_IMAGES_BUCKET_PRIVATE" });
 
   const path = `stories/${storyId}/illustrations/page-${pageNumber}.${ext}`;
   const { error: upErr } = await supabase.storage
@@ -87,7 +88,17 @@ Deno.serve(async (req) => {
     return json(500, { ok: false, error: "STORAGE_UPLOAD_FAILED" });
   }
 
-  const { data: pub } = supabase.storage.from(BUCKET).getPublicUrl(path);
+  const imageUrl = bucket.public
+    ? supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl
+    : null;
   console.log("vps-upload-illustration ok", { storyId, pageNumber, bytes: bytes.byteLength });
-  return json(200, { ok: true, bucket: BUCKET, path, imageUrl: pub.publicUrl, contentType });
+  return json(200, {
+    ok: true,
+    bucket: BUCKET,
+    path,
+    storagePath: path,
+    bucketPublic: bucket.public,
+    imageUrl,
+    contentType,
+  });
 });
