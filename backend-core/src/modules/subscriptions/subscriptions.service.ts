@@ -37,28 +37,17 @@ export class SubscriptionsService {
     const startTime = Date.now();
 
     try {
+      // No FK exists between user_subscriptions and subscription_plans,
+      // so the plan row is fetched in a second query keyed by plan_tier.
       const { data: subData, error: subError } = await client
         .from('user_subscriptions')
-        .select(`
-          status,
-          plan_tier,
-          subscription_plans!plan_tier (
-            tier,
-            allow_illustrations,
-            allow_pdf,
-            allow_audio,
-            allow_byok,
-            monthly_story_limit,
-            daily_story_limit,
-            illustration_credits
-          )
-        `)
+        .select('status, plan_tier')
         .eq('user_id', userId)
         .eq('status', 'active')
         .maybeSingle();
 
       if (subError) {
-        // Never silently degrade a paying user to FREE on a query failure.
+        // Never silently degrade a paying user to free on a query failure.
         this.logger.error(
           `Failed to load subscription for user ${userId}: ${subError.message}`,
         );
@@ -70,28 +59,27 @@ export class SubscriptionsService {
       const features: string[] = [];
       const limits: Record<string, number | null> = {};
 
-      let planRow: any = subData?.subscription_plans ?? null;
-      if (!subData) {
+      if (subData) {
+        planSlug = subData.plan_tier || 'free';
+        status = subData.status;
+      } else {
         this.logger.warn(
           `User ${userId} has no active subscription. Defaulting to free.`,
         );
-        const { data: freePlan, error: freeError } = await client
-          .from('subscription_plans')
-          .select(
-            'tier, allow_illustrations, allow_pdf, allow_audio, allow_byok, monthly_story_limit, daily_story_limit, illustration_credits',
-          )
-          .eq('tier', 'free')
-          .single();
-        if (freeError) {
-          this.logger.error(
-            `Failed to load free plan: ${freeError.message}`,
-          );
-          throw new Error('Failed to load subscription plans');
-        }
-        planRow = freePlan;
-      } else {
-        planSlug = subData.plan_tier || 'free';
-        status = subData.status;
+      }
+
+      const { data: planRow, error: planError } = await client
+        .from('subscription_plans')
+        .select(
+          'tier, allow_illustrations, allow_pdf, allow_audio, allow_byok, monthly_story_limit, daily_story_limit, illustration_credits',
+        )
+        .eq('tier', planSlug)
+        .maybeSingle();
+      if (planError) {
+        this.logger.error(
+          `Failed to load plan ${planSlug}: ${planError.message}`,
+        );
+        throw new Error('Failed to load subscription plans');
       }
 
       if (planRow) {
