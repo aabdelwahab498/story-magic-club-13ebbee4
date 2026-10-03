@@ -148,6 +148,13 @@
       "when": 1791043159234,
       "tag": "0020_0020_illustration_credit_reservation_authenticated",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1791046776212,
+      "tag": "0021_0021_story_images_owner_read_policy",
+      "breakpoints": true
     }
   ]
 }
