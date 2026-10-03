@@ -9,7 +9,14 @@ import { fetchIllustrations, IllustrationJobResponse } from '../api/illustration
 export const useIllustrations = (storyId: string, activelyGenerating = false) => {
   return useQuery<IllustrationJobResponse>({
     queryKey: ['illustrations', storyId],
-    queryFn: () => fetchIllustrations(storyId),
+    queryFn: () =>
+      fetchIllustrations(storyId).catch((): IllustrationJobResponse => ({
+        jobStatus: 'NONE',
+        totalPages: 0,
+        completedPages: 0,
+        failedPages: 0,
+        illustrations: [],
+      })),
     enabled: !!storyId,
     // Signed URLs expire after 1h; refresh well before that.
     staleTime: 30 * 60 * 1000,
