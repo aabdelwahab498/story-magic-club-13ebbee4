@@ -9,6 +9,11 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+const USER_ID = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
+const apiClientMock = vi.fn();
+const rpcMock = vi.fn();
+vi.mock("@/api/client", () => ({ apiClient: (...a: unknown[]) => apiClientMock(...a) }));
+vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc: (...a: unknown[]) => rpcMock(...a) } }));
 vi.mock("@/lib/plansApi", () => ({
   usePlans: () => ({
     isLoading: false,
@@ -33,8 +38,8 @@ import {
   GiveCourseWizard,
   InvitationDialog,
   QuickActions,
-  BACKEND_REQUIRED_MSG,
 } from "./ServiceDistribution";
+import { adminDistributionApi } from "@/api/adminCommerce.api";
 import AdminCommerceHubPage from "@/pages/admin/AdminCommerceHubPage";
 
 const wrap = (ui: React.ReactNode) =>
@@ -53,6 +58,13 @@ const findCustomer = async () => {
 beforeEach(() => {
   vi.mocked(toast.success).mockReset();
   vi.mocked(toast.error).mockReset();
+  apiClientMock.mockReset();
+  apiClientMock.mockResolvedValue([
+    { id: USER_ID, email: "ahmed@example.com", name: "Ahmed", roles: ["user"] },
+    { id: "other", email: "sara@example.com", name: "Sara", roles: [] },
+  ]);
+  rpcMock.mockReset();
+  rpcMock.mockResolvedValue({ data: { applied: true }, error: null });
 });
 
 describe("quick actions", () => {
@@ -69,29 +81,58 @@ describe("quick actions", () => {
   });
 });
 
-describe("activate subscription wizard", () => {
-  it("unverified payment blocks a paid plan", async () => {
+describe("activate subscription wizard (manual)", () => {
+  const toPayment = async () => {
     wrap(<ActivateSubscriptionWizard open onOpenChange={() => {}} />);
     await findCustomer();
     click(/next/i);
     fireEvent.click(screen.getByRole("radio", { name: /parent/i }));
     click(/next/i);
-    expect(screen.getByTestId("payment-block")).toHaveTextContent(/must be verified/i);
-    expect(screen.getByRole("button", { name: /next/i })).toBeDisabled();
+  };
+
+  it("customer search uses the real admin users API and filters by email/name", async () => {
+    const res = await adminDistributionApi.searchCustomers("SARA");
+    expect(apiClientMock).toHaveBeenCalledWith("/admin/users");
+    expect(res).toHaveLength(1);
+    expect(res[0]).toMatchObject({ id: "other", email: "sara@example.com", accountStatus: "active", currentPlan: null });
   });
 
-  it("verified payment reaches review; confirm shows honest not-connected, never success", async () => {
-    wrap(<ActivateSubscriptionWizard open onOpenChange={() => {}} payment={{ status: "verified", method: "instapay" }} />);
+  it("free plan is not offered and cannot be assigned", async () => {
+    wrap(<ActivateSubscriptionWizard open onOpenChange={() => {}} />);
     await findCustomer();
     click(/next/i);
-    fireEvent.click(screen.getByRole("radio", { name: /parent/i }));
+    expect(screen.queryByRole("radio", { name: /free/i })).toBeNull();
+    await expect(adminDistributionApi.activateSubscription(USER_ID, "free")).rejects.toThrow(/invalid plan/i);
+    expect(rpcMock).not.toHaveBeenCalled();
+  });
+
+  it("cannot proceed without manual payment confirmation", async () => {
+    await toPayment();
+    expect(screen.getByRole("button", { name: /next/i })).toBeDisabled();
+    fireEvent.click(screen.getByRole("checkbox", { name: /payment was verified manually/i }));
+    expect(screen.getByRole("button", { name: /next/i })).toBeEnabled();
+  });
+
+  it("calls admin_assign_paid_plan with exact user UUID + tier, then success", async () => {
+    await toPayment();
+    fireEvent.click(screen.getByRole("checkbox", { name: /payment was verified manually/i }));
     click(/next/i);
-    click(/next/i);
-    expect(screen.getByText(/you are about to give/i)).toBeInTheDocument();
     click(/activate subscription/i);
     expect(await screen.findByText(/activate parent plan for ahmed@example.com/i)).toBeInTheDocument();
+    expect(screen.getByText(/manual admin assignment: ahmed@example.com .*one month/i)).toBeInTheDocument();
     click(/yes, activate/i);
-    expect(await screen.findByTestId("backend-required")).toHaveTextContent(BACKEND_REQUIRED_MSG);
+    await waitFor(() => expect(rpcMock).toHaveBeenCalledWith("admin_assign_paid_plan", { _user_id: USER_ID, _plan_tier: "parent" }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+  });
+
+  it("failed RPC shows the error and never success", async () => {
+    rpcMock.mockResolvedValue({ data: null, error: { message: "User has an active Paddle-managed subscription" } });
+    await toPayment();
+    fireEvent.click(screen.getByRole("checkbox", { name: /payment was verified manually/i }));
+    click(/next/i);
+    click(/activate subscription/i);
+    click(await screen.findByRole("button", { name: /yes, activate/i }).then(() => /yes, activate/i));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/paddle-managed/i)));
     expect(toast.success).not.toHaveBeenCalled();
   });
 });
