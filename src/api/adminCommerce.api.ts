@@ -10,6 +10,7 @@
  */
 import { apiClient } from "./client";
 import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/client";
 
 export type PaymentReviewStatus = "pending" | "under_review" | "verified" | "rejected";
 export type ApprovalStatus = "not_approved" | "approved" | "rejected";
@@ -256,7 +257,22 @@ function extractUsers(raw: unknown): RawAdminUser[] {
   return [];
 }
 
-/** Service-distribution actions. All unconnected — they throw without network. */
+export type PaidTier = "parent" | "growth" | "pro";
+export const PAID_TIERS: readonly PaidTier[] = ["parent", "growth", "pro"];
+export const isPaidTier = (t: string | null | undefined): t is PaidTier =>
+  !!t && (PAID_TIERS as readonly string[]).includes(t);
+
+interface RawAdminUser { id?: unknown; email?: string | null; name?: string | null }
+function extractUsers(raw: unknown): RawAdminUser[] {
+  if (Array.isArray(raw)) return raw as RawAdminUser[];
+  if (raw && typeof raw === "object") {
+    const o = raw as Record<string, unknown>;
+    for (const k of ["users", "data", "items"]) if (Array.isArray(o[k])) return o[k] as RawAdminUser[];
+  }
+  return [];
+}
+
+/** Service-distribution actions. searchCustomers + activateSubscription are connected; the rest throw without network. */
 export const adminDistributionApi = {
   /** Real lookup: GET /admin/users (Backend Core), filtered client-side by email or name. */
   searchCustomers: async (q: string): Promise<CustomerSummary[]> => {
@@ -380,10 +396,43 @@ export const adminCommerceApi = {
   listAudit: () => call<CommerceAuditEvent[]>(COMMERCE_ENDPOINTS.audit, COMMERCE_ENDPOINTS.audit.path),
 };
 
-/** Service-distribution actions. All unconnected — they throw without network. */
+export type PaidTier = "parent" | "growth" | "pro";
+export const PAID_TIERS: readonly PaidTier[] = ["parent", "growth", "pro"];
+export const isPaidTier = (t: string | null | undefined): t is PaidTier =>
+  !!t && (PAID_TIERS as readonly string[]).includes(t);
+
+interface RawAdminUser { id?: unknown; email?: string | null; name?: string | null }
+function extractUsers(raw: unknown): RawAdminUser[] {
+  if (Array.isArray(raw)) return raw as RawAdminUser[];
+  if (raw && typeof raw === "object") {
+    const o = raw as Record<string, unknown>;
+    for (const k of ["users", "data", "items"]) if (Array.isArray(o[k])) return o[k] as RawAdminUser[];
+  }
+  return [];
+}
+
+/** Service-distribution actions. searchCustomers + activateSubscription are connected; the rest throw without network. */
 export const adminDistributionApi = {
-  searchCustomers: (q: string) =>
-    call<CustomerSummary[]>(COMMERCE_ENDPOINTS.searchCustomers, `/admin/commerce/customers?q=${encodeURIComponent(q)}`),
+  /** Real lookup: GET /admin/users (Backend Core), filtered client-side by email or name. */
+  searchCustomers: async (q: string): Promise<CustomerSummary[]> => {
+    const list = extractUsers(await apiClient("/admin/users"));
+    const needle = q.trim().toLowerCase();
+    return list
+      .filter((u) => typeof u.id === "string" && typeof u.email === "string")
+      .filter((u) => !needle || u.email!.toLowerCase().includes(needle) || (u.name ?? "").toLowerCase().includes(needle))
+      .map((u) => ({
+        id: u.id as string,
+        name: u.name ?? null,
+        email: u.email as string,
+        accountStatus: "active" as const,
+        currentPlan: null,
+        storiesRemaining: null,
+        storiesLimit: null,
+        ownedCourses: 0,
+        lastPaymentStatus: null,
+        invitationStatus: "not_sent" as const,
+      }));
+  },
   customerDetail: (id: string) =>
     call<CustomerSummary>(COMMERCE_ENDPOINTS.customerDetail, `/admin/commerce/customers/${id}`),
   /**
@@ -497,7 +546,22 @@ export const adminCommerceApi = {
   listAudit: () => call<CommerceAuditEvent[]>(COMMERCE_ENDPOINTS.audit, COMMERCE_ENDPOINTS.audit.path),
 };
 
-/** Service-distribution actions. All unconnected — they throw without network. */
+export type PaidTier = "parent" | "growth" | "pro";
+export const PAID_TIERS: readonly PaidTier[] = ["parent", "growth", "pro"];
+export const isPaidTier = (t: string | null | undefined): t is PaidTier =>
+  !!t && (PAID_TIERS as readonly string[]).includes(t);
+
+interface RawAdminUser { id?: unknown; email?: string | null; name?: string | null }
+function extractUsers(raw: unknown): RawAdminUser[] {
+  if (Array.isArray(raw)) return raw as RawAdminUser[];
+  if (raw && typeof raw === "object") {
+    const o = raw as Record<string, unknown>;
+    for (const k of ["users", "data", "items"]) if (Array.isArray(o[k])) return o[k] as RawAdminUser[];
+  }
+  return [];
+}
+
+/** Service-distribution actions. searchCustomers + activateSubscription are connected; the rest throw without network. */
 export const adminDistributionApi = {
   /** Real lookup: GET /admin/users (Backend Core), filtered client-side by email or name. */
   searchCustomers: async (q: string): Promise<CustomerSummary[]> => {
@@ -621,17 +685,38 @@ export const adminCommerceApi = {
   listAudit: () => call<CommerceAuditEvent[]>(COMMERCE_ENDPOINTS.audit, COMMERCE_ENDPOINTS.audit.path),
 };
 
-/** Service-distribution actions. All unconnected — they throw without network. */
+export type PaidTier = "parent" | "growth" | "pro";
+export const PAID_TIERS: readonly PaidTier[] = ["parent", "growth", "pro"];
+export const isPaidTier = (t: string | null | undefined): t is PaidTier =>
+  !!t && (PAID_TIERS as readonly string[]).includes(t);
+
+interface RawAdminUser { id?: unknown; email?: string | null; name?: string | null }
+function extractUsers(raw: unknown): RawAdminUser[] {
+  if (Array.isArray(raw)) return raw as RawAdminUser[];
+  if (raw && typeof raw === "object") {
+    const o = raw as Record<string, unknown>;
+    for (const k of ["users", "data", "items"]) if (Array.isArray(o[k])) return o[k] as RawAdminUser[];
+  }
+  return [];
+}
+
+/** Service-distribution actions. searchCustomers + activateSubscription are connected; the rest throw without network. */
 export const adminDistributionApi = {
   searchCustomers: (q: string) =>
     call<CustomerSummary[]>(COMMERCE_ENDPOINTS.searchCustomers, `/admin/commerce/customers?q=${encodeURIComponent(q)}`),
   customerDetail: (id: string) =>
     call<CustomerSummary>(COMMERCE_ENDPOINTS.customerDetail, `/admin/commerce/customers/${id}`),
-  activateSubscription: (customerEmail: string, planId: string) =>
-    call<unknown>(COMMERCE_ENDPOINTS.activateSubscription, `/admin/commerce/customers/${encodeURIComponent(customerEmail)}/subscription/activate`, {
-      method: "POST",
-      body: JSON.stringify({ planId }),
-    }),
+  /**
+   * Manual paid-plan assignment. DB RPC `admin_assign_paid_plan` is the authority
+   * (admin/super_admin only; rejects Paddle-managed users). Errors surface verbatim.
+   */
+  activateSubscription: async (userId: string, tier: string): Promise<unknown> => {
+    if (!isPaidTier(tier)) throw new Error(`Invalid plan for manual assignment: ${tier}. Only parent, growth or pro.`);
+    if (!userId) throw new Error("Missing customer user id");
+    const { data, error } = await supabase.rpc("admin_assign_paid_plan" as never, { _user_id: userId, _plan_tier: tier } as never);
+    if (error) throw new Error(error.message || "Activation failed");
+    return data;
+  },
   adjustSubscription: (customerEmail: string, action: SubscriptionAction, note?: string) =>
     call<unknown>(COMMERCE_ENDPOINTS.adjustSubscription, `/admin/commerce/customers/${encodeURIComponent(customerEmail)}/subscription/${action}`, {
       method: "POST",
