@@ -112,7 +112,7 @@ async function synthesizeOnce(opts: TtsSynthesizeOpts): Promise<Uint8Array> {
         `<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='en-US'>` +
         `<voice name='${opts.voice}'>` +
         `<prosody pitch='${pitch}' rate='${rate}' volume='${volume}'>` +
-        `${addStoryPauses(escapeXml(opts.text))}` +
+        `${escapeXml(opts.text)}` +
         `</prosody></voice></speak>`;
       ws.send(
         `X-RequestId:${requestId}\r\n` +
