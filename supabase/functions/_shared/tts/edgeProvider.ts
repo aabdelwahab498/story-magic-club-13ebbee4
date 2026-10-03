@@ -49,12 +49,6 @@ function escapeXml(s: string): string {
  * Insert natural SSML pauses into ALREADY-ESCAPED text. Only tags generated
  * here are added; user text stays fully escaped, so no raw SSML injection.
  */
-function addStoryPauses(escapedText: string): string {
-  return escapedText
-    .replace(/([.!?])/g, "$1<break time='280ms'/>")
-    .replace(/([,;:])/g, "$1<break time='120ms'/>");
-}
-
 async function synthesizeOnce(opts: TtsSynthesizeOpts): Promise<Uint8Array> {
   const gec = await generateSecMsGec();
   const url =
