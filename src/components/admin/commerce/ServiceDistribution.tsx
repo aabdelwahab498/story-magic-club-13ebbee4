@@ -228,6 +228,8 @@ function WizardShell({
 /* ---------------- customer lookup step ---------------- */
 
 export interface ChosenCustomer {
+  /** Canonical user UUID from the admin users API. null = no matching account found. */
+  id?: string | null;
   email: string;
   name: string | null;
   /** null = unknown because lookup isn't connected. */
@@ -256,11 +258,11 @@ function CustomerStep({
     try {
       const res = await adminDistributionApi.searchCustomers(e);
       const hit = res.find((c) => c.email.toLowerCase() === e);
-      onChange({ email: e, name: hit?.name ?? null, hasAccount: hit ? hit.accountStatus !== "no_account" : false });
+      onChange({ id: hit?.id ?? null, email: e, name: hit?.name ?? null, hasAccount: hit ? hit.accountStatus !== "no_account" : false });
       setLookupState("idle");
     } catch (err) {
       setLookupState(err instanceof CommerceNotConnectedError ? "not_connected" : "error");
-      onChange({ email: e, name: null, hasAccount: null });
+      onChange({ id: null, email: e, name: null, hasAccount: null });
     } finally {
       setLooking(false);
     }
@@ -319,13 +321,13 @@ function CustomerStep({
 const planName = (p: PlanAPI) => p.name.en ?? Object.values(p.name)[0] ?? p.slug;
 const productName = (p: ProductRow) => p.name?.en ?? Object.values(p.name ?? {})[0] ?? p.sku ?? "Product";
 
-function PlanCards({ value, onChange }: { value: PlanAPI | null; onChange: (p: PlanAPI) => void }) {
+function PlanCards({ value, onChange, paidOnly = false }: { value: PlanAPI | null; onChange: (p: PlanAPI) => void; paidOnly?: boolean }) {
   const q = usePlans();
   if (q.isLoading) return <Skeleton className="h-32 w-full" />;
   if (q.error) return <p className="text-sm text-destructive">Couldn&apos;t load plans.</p>;
   return (
     <div className="grid sm:grid-cols-2 gap-3" role="radiogroup" aria-label="Plans">
-      {(q.data ?? []).map((p) => {
+      {(q.data ?? []).filter((p) => !paidOnly || isPaidTier(p.slug)).map((p) => {
         const on = value?.id === p.id;
         return (
           <button
@@ -407,14 +409,12 @@ export interface PaymentContext {
 export function ActivateSubscriptionWizard({
   open,
   onOpenChange,
-  payment = null,
   initialCustomer = null,
   onInvite,
-  onReviewPayments,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
-  /** Backend-confirmed payment for this activation. `null` = none confirmed. */
+  /** Kept for compatibility; manual activation uses an explicit admin acknowledgement instead. */
   payment?: PaymentContext | null;
   initialCustomer?: ChosenCustomer | null;
   onInvite?: (email: string) => void;
@@ -424,51 +424,56 @@ export function ActivateSubscriptionWizard({
   const [step, setStep] = useState(0);
   const [customer, setCustomer] = useState<ChosenCustomer | null>(initialCustomer);
   const [plan, setPlan] = useState<PlanAPI | null>(null);
+  const [paymentAck, setPaymentAck] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const { run, busy, notice } = useHonestAction();
 
-  const paid = (plan?.price_usd ?? 0) > 0;
-  const verified = payment?.status === "verified";
-  const paymentOk = !paid || verified;
-  const canNext = [!!customer, !!plan, paymentOk, true][step];
+  const tierOk = isPaidTier(plan?.slug);
+  const hasUserId = !!customer?.id;
+  const canActivate = !busy && hasUserId && tierOk && paymentAck;
+  const canNext = [hasUserId, tierOk, paymentAck, true][step];
 
   return (
     <WizardShell
       open={open}
       onOpenChange={onOpenChange}
       title="Activate Subscription"
-      description="Give a customer a plan in four guided steps."
+      description="Manually assign a paid plan (Parent, Growth or Pro) for one month."
       steps={steps}
       step={step}
       setStep={setStep}
       canNext={canNext}
       finalButton={
-        <div className="flex flex-col items-end gap-1">
-          <Button disabled={busy || !customer || !plan || !paymentOk} onClick={() => setConfirm(true)}>
-            {busy ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Crown className="h-4 w-4 mr-1" />} Activate Subscription
-          </Button>
-          <ConnectionRequired />
-        </div>
+        <Button disabled={!canActivate} onClick={() => setConfirm(true)}>
+          {busy ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Crown className="h-4 w-4 mr-1" />} Activate Subscription
+        </Button>
       }
     >
-      {step === 0 && <CustomerStep value={customer} onChange={setCustomer} onInvite={onInvite} />}
-      {step === 1 && <PlanCards value={plan} onChange={setPlan} />}
-      {step === 2 && (
+      {step === 0 && (
         <div className="space-y-2">
-          <SummaryRow k="Payment required" v={paid ? `$${plan?.price_usd}` : "None (free plan)"} />
-          <SummaryRow k="Payment status" v={<Pill t={verified ? tone.green : tone.amber}>{verified ? "Verified" : "Not verified"}</Pill>} />
-          <SummaryRow k="Payment method" v={payment?.method ?? "—"} />
-          <SummaryRow k="Transaction reference" v={payment?.reference ?? "—"} />
-          {!paymentOk && (
-            <div role="alert" data-testid="payment-block" className="rounded-xl border-2 border-amber-500/40 bg-amber-500/10 p-3 text-sm space-y-2">
-              <p className="font-bold flex items-center gap-2"><TriangleAlert className="h-4 w-4" /> Payment must be verified before this paid plan can be activated.</p>
-              {onReviewPayments && (
-                <Button size="sm" variant="outline" onClick={() => { onOpenChange(false); onReviewPayments(); }}>
-                  <CreditCard className="h-3.5 w-3.5 mr-1" /> Go to payment review
-                </Button>
-              )}
-            </div>
+          <CustomerStep value={customer} onChange={setCustomer} onInvite={onInvite} />
+          {customer && !customer.id && (
+            <p className="text-xs text-destructive" data-testid="no-user-id">No existing account found for this email — a plan can only be assigned to an existing account.</p>
           )}
+        </div>
+      )}
+      {step === 1 && <PlanCards value={plan} onChange={setPlan} paidOnly />}
+      {step === 2 && (
+        <div className="space-y-3">
+          <SummaryRow k="Payment required" v={plan ? `$${plan.price_usd}` : "—"} />
+          <div className="rounded-xl border-2 border-amber-500/40 bg-amber-500/10 p-3 text-sm space-y-2">
+            <p className="font-bold flex items-center gap-2"><TriangleAlert className="h-4 w-4" /> Payment is verified manually outside Najmah. No payment record is created.</p>
+            <label className="flex items-center gap-2 font-bold cursor-pointer">
+              <input
+                type="checkbox"
+                className="h-4 w-4"
+                checked={paymentAck}
+                onChange={(e) => setPaymentAck(e.target.checked)}
+                aria-label="I confirm payment was verified manually."
+              />
+              I confirm payment was verified manually.
+            </label>
+          </div>
         </div>
       )}
       {step === 3 && customer && plan && (
@@ -481,9 +486,8 @@ export function ActivateSubscriptionWizard({
           <div className="pt-2">
             <SummaryRow k="Includes" v={`${plan.limits.STORIES_PER_MONTH ?? "—"} stories`} />
             <SummaryRow k="Valid for" v="1 month" />
-            <SummaryRow k="Starts" v="Today" />
-            <SummaryRow k="Ends" v="Calculated by the server" />
-            <SummaryRow k="Payment" v={paid ? (verified ? "Verified" : "Not verified") : "Not required"} />
+            <SummaryRow k="Type" v="Manual admin assignment" />
+            <SummaryRow k="Payment" v={paymentAck ? "Verified manually by admin" : "Not confirmed"} />
           </div>
           <Notice text={notice} />
         </div>
@@ -492,9 +496,12 @@ export function ActivateSubscriptionWizard({
         open={confirm}
         onOpenChange={setConfirm}
         title={`Activate ${plan ? planName(plan) : ""} Plan for ${customer?.email ?? ""}?`}
-        description={`This will give the customer ${plan?.limits.STORIES_PER_MONTH ?? "—"} story credits for one month after Backend Core confirms the request.`}
+        description={`Manual admin assignment: ${customer?.email ?? ""} will get the ${plan ? planName(plan) : ""} plan for one month. Payment was verified manually outside Najmah.`}
         confirmLabel="Yes, activate"
-        onConfirm={() => customer && plan && run(() => adminDistributionApi.activateSubscription(customer.email, plan.id), "Subscription activated by server")}
+        onConfirm={() =>
+          customer?.id && plan && tierOk && paymentAck &&
+          run(() => adminDistributionApi.activateSubscription(customer.id as string, plan.slug), "Subscription activated by server")
+        }
       />
     </WizardShell>
   );
@@ -707,7 +714,7 @@ export function ManualServiceWizard({ open, onOpenChange, onInvite }: { open: bo
           run(
             () =>
               kind === "subscription" && plan
-                ? adminDistributionApi.activateSubscription(customer.email, plan.id)
+                ? adminDistributionApi.activateSubscription(customer.id ?? "", plan.slug)
                 : adminDistributionApi.grantCourse(customer.email, product!.id, reason, note || undefined),
             "Service granted by server",
           )
@@ -826,7 +833,7 @@ export function CustomerProfileSheet({
   const [pending, setPending] = useState<[SubscriptionAction, string, string] | null>(null);
   const { run, busy, notice } = useHonestAction();
   const c = customer;
-  const chosen: ChosenCustomer | null = c ? { email: c.email, name: c.name, hasAccount: c.accountStatus !== "no_account" } : null;
+  const chosen: ChosenCustomer | null = c ? { id: c.id, email: c.email, name: c.name, hasAccount: c.accountStatus !== "no_account" } : null;
 
   return (
     <Sheet open={!!c} onOpenChange={onOpenChange}>
@@ -987,7 +994,7 @@ export function CustomerSearch({
     enabled: submitted.length > 1,
     retry: false,
   });
-  const toChosen = (c: CustomerSummary): ChosenCustomer => ({ email: c.email, name: c.name, hasAccount: c.accountStatus !== "no_account" });
+  const toChosen = (c: CustomerSummary): ChosenCustomer => ({ id: c.id, email: c.email, name: c.name, hasAccount: c.accountStatus !== "no_account" });
   const card = (c: CustomerSummary, example = false) => (
     <CustomerCard key={c.id} c={c} example={example} onView={() => onView(c)} onActivate={() => onActivate(toChosen(c))} onCourse={() => onCourse(toChosen(c))} onInvite={() => onInvite(example ? "" : c.email)} />
   );
