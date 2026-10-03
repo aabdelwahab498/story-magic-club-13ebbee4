@@ -36,7 +36,7 @@ export const AUDIO_TTL_DAYS = 30;
  * Bumping `version` invalidates all previously cached MP3s.
  */
 export const NARRATION_PROFILE = {
-  version: "najmah-story-v1",
+  version: "najmah-story-v2",
   rate: "-18%",
   pitch: "-2Hz",
   volume: "+0%",
