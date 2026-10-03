@@ -37,61 +37,60 @@ export class SubscriptionsService {
     const startTime = Date.now();
 
     try {
+      // No FK exists between user_subscriptions and subscription_plans,
+      // so the plan row is fetched in a second query keyed by plan_tier.
       const { data: subData, error: subError } = await client
         .from('user_subscriptions')
-        .select(`
-          status,
-          plan_id,
-          subscription_plans (
-            slug,
-            plan_features ( feature_key, enabled ),
-            plan_limits ( limit_key, limit_value )
-          )
-        `)
+        .select('status, plan_tier')
         .eq('user_id', userId)
-        .eq('status', 'ACTIVE')
+        .eq('status', 'active')
         .maybeSingle();
 
-      let planSlug = 'FREE';
-      let status = 'ACTIVE';
+      if (subError) {
+        // Never silently degrade a paying user to free on a query failure.
+        this.logger.error(
+          `Failed to load subscription for user ${userId}: ${subError.message}`,
+        );
+        throw new Error('Failed to load subscription');
+      }
+
+      let planSlug = 'free';
+      let status = 'active';
       const features: string[] = [];
       const limits: Record<string, number | null> = {};
 
-      if (subError || !subData) {
-        this.logger.warn(
-          `User ${userId} has no active subscription. Defaulting to FREE.`,
-        );
-        // Fetch FREE plan details
-        const { data: freePlan } = await client
-          .from('subscription_plans')
-          .select(`
-            id,
-            slug,
-            plan_features ( feature_key, enabled ),
-            plan_limits ( limit_key, limit_value )
-          `)
-          .eq('slug', 'FREE')
-          .single();
-
-        if (freePlan) {
-          planSlug = 'FREE';
-          freePlan.plan_features
-            ?.filter((f: any) => f.enabled)
-            .forEach((f: any) => features.push(f.feature_key));
-          freePlan.plan_limits?.forEach((l: any) => {
-            limits[l.limit_key] = l.limit_value;
-          });
-        }
-      } else {
-        const plan = subData.subscription_plans as any;
-        planSlug = plan?.slug || 'FREE';
+      if (subData) {
+        planSlug = subData.plan_tier || 'free';
         status = subData.status;
-        plan?.plan_features
-          ?.filter((f: any) => f.enabled)
-          .forEach((f: any) => features.push(f.feature_key));
-        plan?.plan_limits?.forEach((l: any) => {
-          limits[l.limit_key] = l.limit_value;
-        });
+      } else {
+        this.logger.warn(
+          `User ${userId} has no active subscription. Defaulting to free.`,
+        );
+      }
+
+      const { data: planRow, error: planError } = await client
+        .from('subscription_plans')
+        .select(
+          'tier, allow_illustrations, allow_pdf, allow_audio, allow_byok, monthly_story_limit, daily_story_limit, illustration_credits',
+        )
+        .eq('tier', planSlug)
+        .maybeSingle();
+      if (planError) {
+        this.logger.error(
+          `Failed to load plan ${planSlug}: ${planError.message}`,
+        );
+        throw new Error('Failed to load subscription plans');
+      }
+
+      if (planRow) {
+        if (planRow.allow_illustrations) features.push('ILLUSTRATIONS');
+        if (planRow.allow_pdf) features.push('PDF_EXPORT');
+        if (planRow.allow_audio) features.push('AUDIO_NARRATION');
+        if (planRow.allow_byok) features.push('BYOK');
+        features.push('STORY_GENERATION');
+        limits['STORIES_PER_MONTH'] = planRow.monthly_story_limit ?? null;
+        limits['STORIES_PER_DAY'] = planRow.daily_story_limit ?? null;
+        limits['ILLUSTRATION_CREDITS'] = planRow.illustration_credits ?? null;
       }
 
       return {
@@ -116,39 +115,34 @@ export class SubscriptionsService {
     try {
       const { data: plans, error } = await client
         .from('subscription_plans')
-        .select(`
-          id, 
-          name, 
-          slug, 
-          description, 
-          price_usd, 
-          price_egp, 
-          is_featured,
-          plan_features ( feature_key, enabled ),
-          plan_limits ( limit_key, limit_value )
-        `)
+        .select(
+          'id, name, tier, description, price_usd, price_egp, is_featured, allow_illustrations, allow_pdf, allow_audio, allow_byok, monthly_story_limit, daily_story_limit, illustration_credits',
+        )
         .eq('active', true)
         .order('sort_order');
-        
+
       if (error || !plans) {
         this.logger.error('Failed to fetch active plans', error);
         return [];
       }
 
       return plans.map((p: any) => {
-        const features = p.plan_features
-          ?.filter((f: any) => f.enabled)
-          .map((f: any) => f.feature_key) || [];
-          
-        const limits: Record<string, number | null> = {};
-        p.plan_limits?.forEach((l: any) => {
-          limits[l.limit_key] = l.limit_value;
-        });
+        const features: string[] = ['STORY_GENERATION'];
+        if (p.allow_illustrations) features.push('ILLUSTRATIONS');
+        if (p.allow_pdf) features.push('PDF_EXPORT');
+        if (p.allow_audio) features.push('AUDIO_NARRATION');
+        if (p.allow_byok) features.push('BYOK');
+
+        const limits: Record<string, number | null> = {
+          STORIES_PER_MONTH: p.monthly_story_limit ?? null,
+          STORIES_PER_DAY: p.daily_story_limit ?? null,
+          ILLUSTRATION_CREDITS: p.illustration_credits ?? null,
+        };
 
         return {
           id: p.id,
           name: p.name,
-          slug: p.slug,
+          slug: p.tier,
           description: p.description,
           price_usd: p.price_usd,
           price_egp: p.price_egp,
