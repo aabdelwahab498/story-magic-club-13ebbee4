@@ -624,11 +624,11 @@ const MyAiStoryDetail = () => {
         </div>
       </Card>
 
-      {videoOpen && story.audio_url && (
+      {videoOpen && (audioJob?.audioUrl || story.audio_url) && (
         <StoryVideoPlayer
           open={videoOpen}
           onClose={() => setVideoOpen(false)}
-          audioUrl={story.audio_url}
+          audioUrl={(audioJob?.audioUrl || story.audio_url)!}
           pages={pages}
           title={story.title ?? "Story"}
         />

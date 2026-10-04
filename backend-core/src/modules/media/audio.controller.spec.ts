@@ -43,7 +43,7 @@ describe('AudioController', () => {
 
       const result = await controller.generateNarration('story-123');
 
-      expect(service.generateNarration).toHaveBeenCalledWith('story-123');
+      expect(service.generateNarration).toHaveBeenCalledWith('story-123', 'user-1');
       expect(result).toEqual(mockResult);
     });
   });
@@ -53,7 +53,7 @@ describe('AudioController', () => {
       const mockResult = { status: 'COMPLETED', audioUrl: 'http://test.com/audio.mp3' };
       jest.spyOn(service, 'getNarration').mockResolvedValue(mockResult);
 
-      const result = await controller.getNarration('story-123');
+      const result = await controller.getNarration('story-123', { id: 'user-1' });
 
       expect(service.getNarration).toHaveBeenCalledWith('story-123');
       expect(result).toEqual(mockResult);

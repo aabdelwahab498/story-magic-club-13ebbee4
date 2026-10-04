@@ -130,12 +130,12 @@ export async function generateSpeech(
         .list(args.userId, { search: filename });
       const hit = listed?.find((f) => f.name === filename);
       if (hit) {
-        const { data: pub } = admin.storage.from(BUCKET).getPublicUrl(path);
+        const delivery = await resolveAudioDelivery(admin, path, provider.id);
         const size = (hit.metadata as { size?: number } | null)?.size ?? 0;
         log("cache_hit", { provider: provider.id, path, size, cacheKey });
         return buildResult({
           status: "cached",
-          audioUrl: pub.publicUrl,
+          ...delivery,
           fileSize: size,
           voice,
           provider: provider.id,
@@ -207,7 +207,7 @@ export async function generateSpeech(
           { provider: provider.id },
         );
       }
-      const { data: pub } = admin.storage.from(BUCKET).getPublicUrl(path);
+      const delivery = await resolveAudioDelivery(admin, path, provider.id);
       log("synthesize_ok", {
         provider: provider.id,
         path,
@@ -217,7 +217,7 @@ export async function generateSpeech(
       const status: TtsStatus = attempted.length > 1 ? "fallback" : "success";
       return buildResult({
         status,
-        audioUrl: pub.publicUrl,
+        ...delivery,
         fileSize: merged.length,
         voice,
         provider: provider.id,
@@ -249,6 +249,35 @@ export async function generateSpeech(
 
   throw lastError ??
     new TtsError("tts_upstream_failed", "Voice generation failed. Please try again.");
+}
+
+
+/** 3600s signed URL TTL when story-audio is private (Phase 4C1). */
+export const AUDIO_SIGNED_URL_TTL_SECONDS = 3600;
+
+/**
+ * Resolves the runtime audio URL for a stored object: public URL while the
+ * bucket is public, a fresh 3600s signed URL once private. Throws when signing
+ * fails so narration is never reported complete without a usable URL.
+ */
+export async function resolveAudioDelivery(
+  admin: SupabaseClient,
+  path: string,
+  providerId?: string,
+): Promise<{ audioUrl: string; path: string; storagePath: string; bucketPublic: boolean }> {
+  const { data: bucket, error: bErr } = await admin.storage.getBucket(BUCKET);
+  if (bErr || !bucket) {
+    throw new TtsError("storage_bucket_lookup_failed", "Could not prepare the audio file. Please try again.", bErr, { provider: providerId });
+  }
+  if (bucket.public) {
+    const { data: pub } = admin.storage.from(BUCKET).getPublicUrl(path);
+    return { audioUrl: pub.publicUrl, path, storagePath: path, bucketPublic: true };
+  }
+  const { data, error } = await admin.storage.from(BUCKET).createSignedUrl(path, AUDIO_SIGNED_URL_TTL_SECONDS);
+  if (error || !data?.signedUrl) {
+    throw new TtsError("audio_sign_failed", "Could not prepare the audio file. Please try again.", error, { provider: providerId });
+  }
+  return { audioUrl: data.signedUrl, path, storagePath: path, bucketPublic: false };
 }
 
 function buildResult(r: Omit<GenerateSpeechResult, "duration">): GenerateSpeechResult {
