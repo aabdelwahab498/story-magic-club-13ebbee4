@@ -91,6 +91,9 @@ const MyAiStoryDetail = () => {
 
   // Audio Narration Hooks
   const { data: audioJob } = useStoryAudio(id!);
+  // Canonical Backend Core narration URL only — never fall back to stored story.audio_url.
+  const canonicalAudioUrl =
+    audioJob?.status === "COMPLETED" && audioJob.audioUrl ? audioJob.audioUrl : null;
   const { mutate: generateAudio, isPending: isGeneratingAudio } = useGenerateAudio();
   const { mutate: retryAudio, isPending: isRetryingAudio } = useRetryAudio();
   const { mutate: deleteAudio, isPending: isDeletingAudio } = useDeleteAudio();
@@ -322,7 +325,7 @@ const MyAiStoryDetail = () => {
             title={story.title ?? "Story"}
             pages={pages}
             pdfUrl={(story as unknown as { pdf_url?: string | null }).pdf_url ?? null}
-            audioUrl={audioJob?.audioUrl || story.audio_url || null}
+            audioUrl={canonicalAudioUrl}
           />
           {pages.length > 0 && pages.every((page) => !!page.image_url) && (
             <Button size="sm" variant="default" onClick={() => void handleExportPdf()} disabled={isDirectExporting}>
@@ -403,8 +406,8 @@ const MyAiStoryDetail = () => {
 
         {/* Narration Section */}
         {(() => {
-          const effectiveAudioUrl = audioJob?.audioUrl || story.audio_url;
-          const status = audioJob?.status || (story.audio_url ? "COMPLETED" : "NONE");
+          const effectiveAudioUrl = canonicalAudioUrl;
+          const status = audioJob?.status || "NONE";
 
           if (status === "COMPLETED" && effectiveAudioUrl) {
             return (
@@ -624,11 +627,11 @@ const MyAiStoryDetail = () => {
         </div>
       </Card>
 
-      {videoOpen && (audioJob?.audioUrl || story.audio_url) && (
+      {videoOpen && canonicalAudioUrl && (
         <StoryVideoPlayer
           open={videoOpen}
           onClose={() => setVideoOpen(false)}
-          audioUrl={(audioJob?.audioUrl || story.audio_url)!}
+          audioUrl={canonicalAudioUrl}
           pages={pages}
           title={story.title ?? "Story"}
         />
