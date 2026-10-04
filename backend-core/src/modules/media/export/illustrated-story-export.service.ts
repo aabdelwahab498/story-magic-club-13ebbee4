@@ -12,6 +12,7 @@ import { SubscriptionsService } from '../../subscriptions/subscriptions.service.
 import { MetricsService } from '../../metrics/metrics.service.js';
 import JSZip from 'jszip';
 import { signStoryImage } from '../storage/story-image-storage.js';
+import { signStoryAudio } from '../storage/story-audio-storage.js';
 
 @Injectable()
 export class IllustratedStoryExportService {
@@ -122,7 +123,9 @@ export class IllustratedStoryExportService {
       | { pages?: { pageNumber: number; imageUrl?: string | null; storagePath?: string | null; status: string }[] }
       | undefined;
 
-    const audioUrl = story.audio_url || (audioMedia?.status === 'COMPLETED' ? audioMedia.metadata?.audioUrl : null);
+    const storedAudioUrl = story.audio_url || (audioMedia?.status === 'COMPLETED' ? audioMedia.metadata?.audioUrl : null);
+    // Fresh signed URL derived from the object path; stored public URLs are never returned.
+    const audioUrl = storedAudioUrl ? (await signStoryAudio(supabase, storedAudioUrl)).audioUrl : null;
 
     // Exports resolve a fresh signed URL from the object path (legacy public URLs derived).
     const pages = await Promise.all(pagesText.map(async (text, i) => {

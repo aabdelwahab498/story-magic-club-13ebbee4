@@ -2,6 +2,7 @@
 import { Controller, Post, Get, Delete, Param, UseGuards, Body } from '@nestjs/common';
 import { AudioService } from './audio.service.js';
 import { AuthGuard } from '../../auth/auth.guard.js';
+import { CurrentUser } from '../rbac/decorators/current-user.decorator.js';
 
 @Controller('media')
 @UseGuards(AuthGuard)
@@ -14,8 +15,11 @@ export class AudioController {
   }
 
   @Get('stories/:storyId/audio')
-  async getNarration(@Param('storyId') storyId: string) {
-    return this.audioService.getNarration(storyId);
+  async getNarration(
+    @Param('storyId') storyId: string,
+    @CurrentUser() user: { id: string },
+  ) {
+    return this.audioService.getNarration(storyId, user?.id);
   }
 
   @Post('stories/:storyId/audio/retry')
