@@ -162,6 +162,13 @@
       "when": 1791048264183,
       "tag": "0022_0022_story_images_legacy_path_read",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1791073323352,
+      "tag": "0023_0023_story_audio_owner_read_policy",
+      "breakpoints": true
     }
   ]
 }

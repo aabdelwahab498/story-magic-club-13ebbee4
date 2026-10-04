@@ -3497,6 +3497,10 @@ export type Database = {
         Args: { _months?: number; _request_id: string }
         Returns: string
       }
+      can_read_story_audio: {
+        Args: { _object_name: string; _user_id: string }
+        Returns: boolean
+      }
       can_read_story_image: {
         Args: { _object_name: string; _user_id: string }
         Returns: boolean

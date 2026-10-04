@@ -3,6 +3,7 @@ import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { SupabaseService } from '../../supabase/supabase.service.js';
 import { AudioProviderFactory } from './providers/audio/audio-provider.factory.js';
 import { MetricsService } from '../metrics/metrics.service.js';
+import { signStoryAudio } from './storage/story-audio-storage.js';
 
 @Injectable()
 export class AudioService {
@@ -76,7 +77,23 @@ export class AudioService {
     };
   }
 
-  async getNarration(storyId: string) {
+  /** Owner (story_requests/ai_story_history) or admin/super_admin; others get 404. */
+  private async assertStoryAudioAccess(storyId: string, userId: string) {
+    const supabase = this.supabaseService.getAdminClient();
+    const [{ data: req }, { data: hist }] = await Promise.all([
+      supabase.from('story_requests').select('user_id').eq('id', storyId).maybeSingle(),
+      supabase.from('ai_story_history').select('user_id').eq('id', storyId).maybeSingle(),
+    ]);
+    if (req?.user_id === userId || hist?.user_id === userId) return;
+    for (const role of ['admin', 'super_admin']) {
+      const { data } = await supabase.rpc('has_role', { _user_id: userId, _role: role });
+      if (data === true) return;
+    }
+    throw new NotFoundException(`Story ${storyId} not found`);
+  }
+
+  async getNarration(storyId: string, userId?: string) {
+    if (userId) await this.assertStoryAudioAccess(storyId, userId);
     const supabase = this.supabaseService.getAdminClient();
 
     // Check if the story exists and has a finalized audio URL
@@ -91,9 +108,15 @@ export class AudioService {
     }
 
     if (story.audio_url) {
+      // Private-storage contract: re-sign from the object path (legacy public URLs derived).
+      const { storagePath, audioUrl } = await signStoryAudio(supabase, story.audio_url);
+      if (!audioUrl) {
+        throw new Error(`Failed to sign narration audio for story ${storyId}`);
+      }
       return {
         status: 'COMPLETED',
-        audioUrl: story.audio_url,
+        audioUrl,
+        ...(storagePath ? { storagePath } : {}),
       };
     }
 

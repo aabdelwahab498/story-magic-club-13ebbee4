@@ -63,6 +63,9 @@ serve(async (req) => {
         success: true,
         status: result.status, // "success" | "cached" | "fallback"
         audioUrl: result.audioUrl,
+        path: result.path,
+        storagePath: result.storagePath,
+        bucketPublic: result.bucketPublic,
         duration: result.duration,
         fileSize: result.fileSize,
         voice: result.voice,

@@ -38,8 +38,12 @@ export type TtsStatus = "success" | "cached" | "fallback";
 
 export interface GenerateSpeechResult {
   status: TtsStatus;
-  /** Publicly downloadable URL (Supabase Storage). */
+  /** Runtime URL: public URL while bucket is public, 3600s signed URL when private. */
   audioUrl: string;
+  /** Object path in story-audio (<userId>/<file>.mp3) — canonical authority. */
+  path: string;
+  storagePath: string;
+  bucketPublic: boolean;
   /** MP3 byte size. */
   fileSize: number;
   /** Estimated duration in seconds. */
