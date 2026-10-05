@@ -5,6 +5,10 @@ import { useIllustrations } from "./useIllustrations";
 import { fetchIllustrations } from "@/api/illustrations.api";
 import React from "react";
 
+vi.mock("@/integrations/supabase/client", () => ({
+  supabase: { from: () => ({ select: () => ({ eq: () => ({ eq: async () => ({ data: [], error: null }) }) }) }) },
+}));
+
 vi.mock("@/api/illustrations.api", () => ({
   fetchIllustrations: vi.fn(),
 }));
