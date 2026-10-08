@@ -25,16 +25,37 @@ const PLACEHOLDERS: Record<string, string> = {
   googleads: "https://ads.google.com/aw/overview",
 };
 
+const isValidGoogleAdsUrl = (value: string): boolean => {
+  const v = value.trim();
+  if (!v) return true; // empty → falls back to the default link
+  let url: URL;
+  try {
+    url = new URL(v);
+  } catch {
+    return false;
+  }
+  if (url.protocol !== "https:" && url.protocol !== "http:") return false;
+  const host = url.hostname.toLowerCase();
+  return host === "google.com" || host.endsWith(".google.com");
+};
+
 const SocialLinksManager = () => {
   const { t } = useTranslation();
   const { links, save } = useSocialLinks();
   const [draft, setDraft] = useState<SocialLinks>(links);
+  const [googleAdsError, setGoogleAdsError] = useState(false);
 
   useEffect(() => {
     setDraft(links);
   }, [links]);
 
   const handleSave = () => {
+    if (!isValidGoogleAdsUrl(draft.googleads)) {
+      setGoogleAdsError(true);
+      toast.error(t("admin_dashboard.social.googleads_invalid"));
+      return;
+    }
+    setGoogleAdsError(false);
     save(draft);
     toast.success(t("admin_dashboard.social.saved"));
   };
@@ -69,13 +90,24 @@ const SocialLinksManager = () => {
                 <Input
                   id={`social-${platform}`}
                   value={draft[platform]}
-                  onChange={(e) =>
-                    setDraft((d) => ({ ...d, [platform]: e.target.value }))
-                  }
+                  onChange={(e) => {
+                    if (platform === "googleads") setGoogleAdsError(false);
+                    setDraft((d) => ({ ...d, [platform]: e.target.value }));
+                  }}
                   placeholder={PLACEHOLDERS[platform]}
-                  className="rounded-xl"
+                  aria-invalid={platform === "googleads" ? googleAdsError || undefined : undefined}
+                  className={`rounded-xl ${
+                    platform === "googleads" && googleAdsError
+                      ? "border-destructive focus-visible:ring-destructive"
+                      : ""
+                  }`}
                   dir="ltr"
                 />
+                {platform === "googleads" && googleAdsError && (
+                  <p className="text-xs text-destructive">
+                    {t("admin_dashboard.social.googleads_invalid")}
+                  </p>
+                )}
               </div>
             );
           })}

@@ -549,7 +549,8 @@
       "title": "Social media links",
       "subtitle": "Manage the social icons shown in the website footer. Leave a field empty to hide that icon.",
       "saved": "Social links updated ✨",
-      "hint": "Tip: For WhatsApp you can paste either a full wa.me URL or just a phone number with country code."
+      "hint": "Tip: For WhatsApp you can paste either a full wa.me URL or just a phone number with country code.",
+      "googleads_invalid": "Please enter a valid Google Ads link, for example https://ads.google.com/aw/overview"
     },
     "settings": {
       "title": "Settings",
