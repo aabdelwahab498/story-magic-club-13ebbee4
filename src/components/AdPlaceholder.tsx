@@ -48,4 +48,3 @@ const AdPlaceholder = () => {
 
 export default AdPlaceholder;
 
-export default AdPlaceholder;
