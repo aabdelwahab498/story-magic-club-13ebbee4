@@ -10,7 +10,8 @@ export type SocialPlatform =
   | "pinterest"
   | "reddit"
   | "quora"
-  | "amazon";
+  | "amazon"
+  | "googleads";
 
 export type SocialLinks = Record<SocialPlatform, string>;
 
@@ -23,6 +24,7 @@ export const SOCIAL_PLATFORMS: SocialPlatform[] = [
   "reddit",
   "quora",
   "amazon",
+  "googleads",
 ];
 
 const STORAGE_KEY = "najmah:social_links:v2";
@@ -36,6 +38,7 @@ const DEFAULTS: SocialLinks = {
   reddit: "",
   quora: "",
   amazon: "",
+  googleads: "",
 };
 
 const read = (): SocialLinks => {

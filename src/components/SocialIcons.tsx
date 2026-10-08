@@ -33,6 +33,14 @@ const AmazonIcon = ({ className }: { className?: string }) => (
   </svg>
 );
 
+const GoogleAdsIcon = ({ className }: { className?: string }) => (
+  <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+    <path d="M3.27 16.75 9.6 5.8a3.6 3.6 0 0 1 6.23 3.6L9.5 20.35a3.6 3.6 0 0 1-6.23-3.6z" opacity=".85" />
+    <path d="M14.17 9.4a3.6 3.6 0 0 1 6.23-3.6l.33.57 3 5.2a3.6 3.6 0 1 1-6.23 3.6z" opacity=".6" transform="translate(-3.3 4.6)" />
+    <circle cx="6.4" cy="18.2" r="3.4" />
+  </svg>
+);
+
 interface PlatformConfig {
   Icon: (p: { className?: string }) => JSX.Element;
   label: string;
@@ -98,5 +106,12 @@ export const PLATFORM_CONFIG: Record<SocialPlatform, PlatformConfig> = {
     hoverClass: "hover:bg-[#FF9900] hover:text-black hover:border-[#FF9900]",
     defaultUrl: "https://amazon.com",
     href: (v) => v || "https://amazon.com",
+  },
+  googleads: {
+    Icon: GoogleAdsIcon,
+    label: "Google Ads",
+    hoverClass: "hover:bg-[#4285F4] hover:text-white hover:border-[#4285F4]",
+    defaultUrl: "https://ads.google.com",
+    href: (v) => v || "https://ads.google.com",
   },
 };

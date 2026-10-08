@@ -22,6 +22,7 @@ const PLACEHOLDERS: Record<string, string> = {
   reddit: "https://reddit.com/r/yoursub",
   quora: "https://quora.com/profile/yourhandle",
   amazon: "https://amazon.com/shops/yourstore",
+  googleads: "https://ads.google.com/aw/overview",
 };
 
 const SocialLinksManager = () => {
