@@ -22,6 +22,12 @@ describe('API Client & Interceptors', () => {
     expect(response).toEqual(mockData);
   });
 
+  it('rejects a successful HTML fallback instead of treating it as API data', async () => {
+    mock.onGet('/auth/me').reply(200, '<!DOCTYPE html><html><body></body></html>');
+
+    await expect(apiClient('/auth/me')).rejects.toThrow('web page instead of data');
+  });
+
   it('should map 401 errors using errorMapper', async () => {
     mock.onGet('/secure-endpoint').reply(401, { message: 'Raw backend error' });
 

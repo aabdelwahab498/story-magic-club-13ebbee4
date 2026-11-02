@@ -40,6 +40,8 @@
 - **Formatting:** Prettier + ESLint (`@eslint/js`, `eslint-plugin-react-hooks`, `eslint-plugin-react-refresh`).  
 - **Documentation:** JSDoc comments for exported modules; preserve existing comments.  
 - **Performance:** Keep bundles small; use dynamic imports for large admin pages.
+- Let Rollup manage shared vendor dependencies instead of grouping packages by name; forced React/vendor splits can create initialization cycles and a blank production page.
+- The API client defaults to the canonical Backend Core v2 origin and rejects HTML fallback responses; SPA hosting must not be mistaken for successful API data.
 
 ---
 

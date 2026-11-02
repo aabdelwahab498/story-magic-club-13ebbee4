@@ -157,7 +157,21 @@ const Store = () => {
     addToCart.mutate({ userId: user.id, productId });
   };
 
-  const invokeExport = async (_productId: string) => {
+  interface EdgeResponse {
+    data: {
+      error?: string;
+      retry_after?: number;
+      pdfUrl?: string;
+      blocked?: boolean;
+      hint?: string;
+    } | null;
+    error: {
+      context?: { status?: number };
+      message?: string;
+    } | null;
+  }
+
+  const invokeExport = async (_productId: string): Promise<EdgeResponse> => {
     throw new Error("Store book PDF export is not yet migrated to Backend Core");
   };
 
@@ -229,22 +243,6 @@ const Store = () => {
         },
       );
     };
-
-    interface EdgeResponse {
-      data: {
-        error?: string;
-        retry_after?: number;
-        pdfUrl?: string;
-        blocked?: boolean;
-        hint?: string;
-      } | null;
-      error: {
-        context?: {
-          status?: number;
-        };
-        message?: string;
-      } | null;
-    }
 
     const isAuthResponse = (r: EdgeResponse) =>
       (r.error && (r.error.context?.status === 401)) ||

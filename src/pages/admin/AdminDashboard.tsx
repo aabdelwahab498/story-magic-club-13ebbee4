@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { useTranslation } from "react-i18next";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Users, Crown, Image as ImageIcon, BookOpen, DollarSign, Loader2 } from "lucide-react";
 import { adminApi } from "@/api/admin.api";
@@ -7,7 +6,6 @@ import { toast } from "sonner";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
 
 export default function AdminDashboard() {
-  const { t } = useTranslation();
   const [loading, setLoading] = useState(true);
   const [overviewData, setOverviewData] = useState<any>(null);
 
@@ -105,7 +103,7 @@ export default function AdminDashboard() {
                   dataKey="value"
                   label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
                 >
-                  {subscriptionData.map((entry, index) => (
+                  {subscriptionData.map((_entry, index) => (
                     <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                   ))}
                 </Pie>

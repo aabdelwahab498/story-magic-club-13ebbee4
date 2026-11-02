@@ -1,7 +1,7 @@
 import axios from 'axios';
 import { errorMapper } from './errors';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || '/api/v2';
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'https://najmah-api.nextnext-gen.com/api/v2';
 
 // Axios instance with HttpOnly cookie support (withCredentials: true)
 export const axiosInstance = axios.create({
@@ -53,5 +53,10 @@ export const apiClient = async <T>(
     timeout: options.timeout,
   });
   
+  // SPA hosts return index.html with HTTP 200 for unknown API paths. Treat
+  // that as a failed request, never as authenticated user or child data.
+  if (typeof response.data === 'string' && /^\s*(?:<!doctype html|<html)/i.test(response.data)) {
+    throw new Error('The API returned a web page instead of data.');
+  }
   return response.data;
 };

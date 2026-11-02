@@ -2,8 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight, Loader2, Pause, Volume2, Languages, BookMarked } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
-import { getLocalized, type Multilingual } from "@/lib/multilingual";
+import { getLocalized } from "@/lib/multilingual";
 import { toast } from "sonner";
 import NarratorPicker from "@/components/NarratorPicker";
 import NarratorAvatar from "@/components/NarratorAvatar";
@@ -19,21 +18,6 @@ import { useAuth } from "@/hooks/useAuth";
 import { useStory } from "@/hooks/useStories";
 import { Film, Wand2 } from "lucide-react";
 import DownloadNowButton from "@/components/story/DownloadNowButton";
-
-interface DBStory {
-  id: string;
-  title: Multilingual;
-  description: Multilingual;
-  content: Multilingual;
-  image: string | null;
-  age_range: string | null;
-  duration: string | null;
-  gallery: string[] | null;
-  video_embed_url: string | null;
-  pdf_url: string | null;
-  audio_url: string | null;
-  category: string | null;
-}
 
 type StoryLang = "en" | "ar";
 
@@ -64,7 +48,7 @@ const DEFAULT_NARRATOR: NarratorId = "wizard";
 const StoryDetail = () => {
   const { id } = useParams<{ id: string }>();
   const { t, i18n } = useTranslation();
-  const { data: story, isLoading: loading } = useStory(id);
+  const { data: story, isLoading: loading, refetch: refetchStory } = useStory(id);
   const [storyLang, setStoryLang] = useState<StoryLang>(() => (i18n.language?.startsWith("ar") ? "ar" : "en"));
   const [narrator, setNarrator] = useState<NarratorId>(DEFAULT_NARRATOR);
   const [chapterIdx, setChapterIdx] = useState(0);
@@ -329,8 +313,8 @@ const StoryDetail = () => {
               {isStaff && (
                 <button
                   onClick={async () => {
-                    const res = await generateNarration.mutateAsync({ storyId: story.id, language: storyLang });
-                    setStory((s) => s ? { ...s, audio_url: res.audio_url } : s);
+                    await generateNarration.mutateAsync({ storyId: story.id, language: storyLang });
+                    await refetchStory();
                   }}
                   disabled={generateNarration.isPending}
                   className="px-6 py-3 rounded-full inline-flex items-center justify-center gap-2 bg-secondary text-secondary-foreground font-bold transition-all disabled:opacity-50"
