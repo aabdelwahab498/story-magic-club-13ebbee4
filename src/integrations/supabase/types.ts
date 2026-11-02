@@ -372,6 +372,36 @@ export type Database = {
         }
         Relationships: []
       }
+      ai_usage_costs: {
+        Row: {
+          created_at: string | null
+          estimated_cost: number | null
+          event_type: string
+          id: string
+          metadata: Json | null
+          provider: string
+          units: number
+        }
+        Insert: {
+          created_at?: string | null
+          estimated_cost?: number | null
+          event_type: string
+          id?: string
+          metadata?: Json | null
+          provider: string
+          units?: number
+        }
+        Update: {
+          created_at?: string | null
+          estimated_cost?: number | null
+          event_type?: string
+          id?: string
+          metadata?: Json | null
+          provider?: string
+          units?: number
+        }
+        Relationships: []
+      }
       ai_usage_limits: {
         Row: {
           created_at: string
@@ -818,6 +848,41 @@ export type Database = {
           },
         ]
       }
+      child_learning_progress: {
+        Row: {
+          child_id: string
+          created_at: string
+          id: string
+          new_level: string
+          previous_level: string
+          reason: string | null
+        }
+        Insert: {
+          child_id: string
+          created_at?: string
+          id?: string
+          new_level: string
+          previous_level: string
+          reason?: string | null
+        }
+        Update: {
+          child_id?: string
+          created_at?: string
+          id?: string
+          new_level?: string
+          previous_level?: string
+          reason?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "child_learning_progress_child_id_fkey"
+            columns: ["child_id"]
+            isOneToOne: false
+            referencedRelation: "child_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       child_profiles: {
         Row: {
           age: number | null
@@ -896,6 +961,36 @@ export type Database = {
           subject?: string | null
           updated_at?: string
           user_id?: string | null
+        }
+        Relationships: []
+      }
+      credit_transactions: {
+        Row: {
+          amount: number
+          created_at: string | null
+          description: string | null
+          id: string
+          reference_id: string | null
+          transaction_type: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          reference_id?: string | null
+          transaction_type: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          reference_id?: string | null
+          transaction_type?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -1532,6 +1627,7 @@ export type Database = {
       illustration_job_events: {
         Row: {
           created_at: string
+          details: Json
           error: string | null
           event: string
           id: string
@@ -1545,6 +1641,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          details?: Json
           error?: string | null
           event: string
           id?: string
@@ -1558,6 +1655,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          details?: Json
           error?: string | null
           event?: string
           id?: string
@@ -2026,6 +2124,33 @@ export type Database = {
         }
         Relationships: []
       }
+      payment_customers: {
+        Row: {
+          created_at: string | null
+          customer_id: string
+          id: string
+          provider: string
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          customer_id: string
+          id?: string
+          provider: string
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          customer_id?: string
+          id?: string
+          provider?: string
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       payment_settings: {
         Row: {
           bank_account_name: string | null
@@ -2098,6 +2223,42 @@ export type Database = {
         }
         Relationships: []
       }
+      payment_transactions: {
+        Row: {
+          amount: number | null
+          created_at: string | null
+          currency: string | null
+          id: string
+          metadata: Json | null
+          provider: string
+          status: string
+          transaction_id: string | null
+          user_id: string
+        }
+        Insert: {
+          amount?: number | null
+          created_at?: string | null
+          currency?: string | null
+          id?: string
+          metadata?: Json | null
+          provider: string
+          status?: string
+          transaction_id?: string | null
+          user_id: string
+        }
+        Update: {
+          amount?: number | null
+          created_at?: string | null
+          currency?: string | null
+          id?: string
+          metadata?: Json | null
+          provider?: string
+          status?: string
+          transaction_id?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       pdf_templates: {
         Row: {
           active: boolean
@@ -2146,6 +2307,36 @@ export type Database = {
           page_size?: string
           slug?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      plan_credit_fulfillments: {
+        Row: {
+          allocation: number
+          created_at: string
+          id: string
+          plan_tier: string
+          source: string
+          source_ref: string
+          user_id: string
+        }
+        Insert: {
+          allocation: number
+          created_at?: string
+          id?: string
+          plan_tier: string
+          source: string
+          source_ref: string
+          user_id: string
+        }
+        Update: {
+          allocation?: number
+          created_at?: string
+          id?: string
+          plan_tier?: string
+          source?: string
+          source_ref?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -2363,8 +2554,11 @@ export type Database = {
           gallery: Json
           id: string
           image: string | null
+          metadata: Json | null
+          pages: Json | null
           pdf_url: string | null
           published: boolean
+          request_id: string | null
           title: Json
           updated_at: string
           video_embed_url: string | null
@@ -2382,8 +2576,11 @@ export type Database = {
           gallery?: Json
           id?: string
           image?: string | null
+          metadata?: Json | null
+          pages?: Json | null
           pdf_url?: string | null
           published?: boolean
+          request_id?: string | null
           title?: Json
           updated_at?: string
           video_embed_url?: string | null
@@ -2401,8 +2598,11 @@ export type Database = {
           gallery?: Json
           id?: string
           image?: string | null
+          metadata?: Json | null
+          pages?: Json | null
           pdf_url?: string | null
           published?: boolean
+          request_id?: string | null
           title?: Json
           updated_at?: string
           video_embed_url?: string | null
@@ -2458,6 +2658,42 @@ export type Database = {
         }
         Relationships: []
       }
+      story_media: {
+        Row: {
+          created_at: string | null
+          id: string
+          metadata: Json | null
+          provider: string
+          status: Database["public"]["Enums"]["media_status"]
+          story_id: string
+          type: Database["public"]["Enums"]["media_type"]
+          updated_at: string | null
+          url: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          metadata?: Json | null
+          provider: string
+          status?: Database["public"]["Enums"]["media_status"]
+          story_id: string
+          type: Database["public"]["Enums"]["media_type"]
+          updated_at?: string | null
+          url?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          metadata?: Json | null
+          provider?: string
+          status?: Database["public"]["Enums"]["media_status"]
+          story_id?: string
+          type?: Database["public"]["Enums"]["media_type"]
+          updated_at?: string | null
+          url?: string | null
+        }
+        Relationships: []
+      }
       story_music_cache: {
         Row: {
           audio_url: string
@@ -2487,6 +2723,62 @@ export type Database = {
           theme?: string
         }
         Relationships: []
+      }
+      story_requests: {
+        Row: {
+          child_id: string | null
+          created_at: string
+          estimated_reading_time: number
+          id: string
+          language: string
+          page_count: number
+          preferences: Json
+          reading_level: string
+          sel_goal: string
+          status: Database["public"]["Enums"]["story_status"]
+          theme: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          child_id?: string | null
+          created_at?: string
+          estimated_reading_time?: number
+          id?: string
+          language?: string
+          page_count?: number
+          preferences?: Json
+          reading_level: string
+          sel_goal: string
+          status?: Database["public"]["Enums"]["story_status"]
+          theme: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          child_id?: string | null
+          created_at?: string
+          estimated_reading_time?: number
+          id?: string
+          language?: string
+          page_count?: number
+          preferences?: Json
+          reading_level?: string
+          sel_goal?: string
+          status?: Database["public"]["Enums"]["story_status"]
+          theme?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "story_requests_child_id_fkey"
+            columns: ["child_id"]
+            isOneToOne: false
+            referencedRelation: "child_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       story_safety_reports: {
         Row: {
@@ -2539,6 +2831,33 @@ export type Database = {
           trauma_reject_check?: Json
           user_id?: string
           vygotsky_check?: Json
+        }
+        Relationships: []
+      }
+      subscription_events: {
+        Row: {
+          created_at: string | null
+          event_type: string
+          id: string
+          metadata: Json | null
+          plan_id: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          event_type: string
+          id?: string
+          metadata?: Json | null
+          plan_id?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          event_type?: string
+          id?: string
+          metadata?: Json | null
+          plan_id?: string | null
+          user_id?: string
         }
         Relationships: []
       }
@@ -2731,6 +3050,33 @@ export type Database = {
         }
         Relationships: []
       }
+      usage_events: {
+        Row: {
+          created_at: string | null
+          event_type: string
+          id: string
+          metadata: Json | null
+          resource_id: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          event_type: string
+          id?: string
+          metadata?: Json | null
+          resource_id?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          event_type?: string
+          id?: string
+          metadata?: Json | null
+          resource_id?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_api_keys: {
         Row: {
           api_key: string
@@ -2866,6 +3212,30 @@ export type Database = {
         }
         Relationships: []
       }
+      user_credits: {
+        Row: {
+          balance: number | null
+          created_at: string | null
+          id: string
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          balance?: number | null
+          created_at?: string | null
+          id?: string
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          balance?: number | null
+          created_at?: string | null
+          id?: string
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_notifications: {
         Row: {
           created_at: string
@@ -2925,6 +3295,9 @@ export type Database = {
       }
       user_subscriptions: {
         Row: {
+          cancel_at_period_end: boolean
+          cancel_reason: string | null
+          canceled_at: string | null
           created_at: string
           expires_at: string | null
           id: string
@@ -2937,6 +3310,9 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          cancel_at_period_end?: boolean
+          cancel_reason?: string | null
+          canceled_at?: string | null
           created_at?: string
           expires_at?: string | null
           id?: string
@@ -2949,6 +3325,9 @@ export type Database = {
           user_id: string
         }
         Update: {
+          cancel_at_period_end?: boolean
+          cancel_reason?: string | null
+          canceled_at?: string | null
           created_at?: string
           expires_at?: string | null
           id?: string
@@ -3058,90 +3437,6 @@ export type Database = {
         }
         Relationships: []
       }
-      story_requests: {
-        Row: {
-          id: string
-          user_id: string
-          child_id: string
-          status: Database['public']['Enums']['story_status']
-          language: string
-          reading_level: string
-          theme: string
-          sel_goal: string
-          page_count: number
-          estimated_reading_time: number
-          created_at: string
-          updated_at: string
-        }
-        Insert: {
-          id?: string
-          user_id: string
-          child_id: string
-          status?: Database['public']['Enums']['story_status']
-          language?: string
-          reading_level: string
-          theme: string
-          sel_goal: string
-          page_count?: number
-          estimated_reading_time?: number
-          created_at?: string
-          updated_at?: string
-        }
-        Update: {
-          id?: string
-          user_id?: string
-          child_id?: string
-          status?: Database['public']['Enums']['story_status']
-          language?: string
-          reading_level?: string
-          theme?: string
-          sel_goal?: string
-          page_count?: number
-          estimated_reading_time?: number
-          created_at?: string
-          updated_at?: string
-        }
-        Relationships: []
-      }
-      stories: {
-        Row: {
-          id: string
-          request_id: string
-          user_id: string
-          child_id: string
-          title: Json
-          pages: Json
-          metadata: Json
-          published: boolean
-          created_at: string
-          updated_at: string
-        }
-        Insert: {
-          id?: string
-          request_id: string
-          user_id: string
-          child_id: string
-          title?: Json
-          pages?: Json
-          metadata?: Json
-          published?: boolean
-          created_at?: string
-          updated_at?: string
-        }
-        Update: {
-          id?: string
-          request_id?: string
-          user_id?: string
-          child_id?: string
-          title?: Json
-          pages?: Json
-          metadata?: Json
-          published?: boolean
-          created_at?: string
-          updated_at?: string
-        }
-        Relationships: []
-      }
       waitlist: {
         Row: {
           created_at: string
@@ -3181,9 +3476,34 @@ export type Database = {
       }
     }
     Functions: {
+      admin_assign_paid_plan: {
+        Args: { _plan_tier: string; _user_id: string }
+        Returns: Json
+      }
+      admin_downgrade_subscription: {
+        Args: { _mode: string; _reason?: string; _user_id: string }
+        Returns: Json
+      }
+      apply_plan_credit_allocation: {
+        Args: {
+          _plan_tier: string
+          _source: string
+          _source_ref: string
+          _user_id: string
+        }
+        Returns: Json
+      }
       approve_manual_payment: {
         Args: { _months?: number; _request_id: string }
         Returns: string
+      }
+      can_read_story_audio: {
+        Args: { _object_name: string; _user_id: string }
+        Returns: boolean
+      }
+      can_read_story_image: {
+        Args: { _object_name: string; _user_id: string }
+        Returns: boolean
       }
       check_story_quota: { Args: { _user_id: string }; Returns: Json }
       cleanup_rate_limit_data: { Args: never; Returns: undefined }
@@ -3193,12 +3513,66 @@ export type Database = {
         Args: { _n: number; _user_id: string }
         Returns: number
       }
+      consume_illustration_batch_credits: {
+        Args: { _amount: number; _story_id: string; _user_id: string }
+        Returns: {
+          balance: number
+          charged: boolean
+          success: boolean
+        }[]
+      }
       consume_illustration_credits: {
         Args: { _amount: number; _user_id: string }
         Returns: Json
       }
+      consume_user_credits: {
+        Args: {
+          p_amount: number
+          p_description?: string
+          p_reference_id?: string
+          p_type: string
+          p_user_id: string
+        }
+        Returns: {
+          message: string
+          new_balance: number
+          success: boolean
+        }[]
+      }
+      converge_user_to_free: {
+        Args: { _source: string; _source_ref: string; _user_id: string }
+        Returns: Json
+      }
       expire_due_subscriptions: { Args: never; Returns: number }
       get_active_paddle_tier: { Args: { _user_id: string }; Returns: string }
+      get_active_voice_profiles: {
+        Args: never
+        Returns: {
+          description: string
+          gender: string
+          id: string
+          is_default: boolean
+          language: string
+          name: string
+          provider: string
+          sample_url: string
+          voice_id: string
+        }[]
+      }
+      get_download_settings_public: {
+        Args: never
+        Returns: {
+          daily_limit_per_user: number
+          enable_docx: boolean
+          enable_epub: boolean
+          enable_images: boolean
+          enable_mp3: boolean
+          enable_pack: boolean
+          enable_pdf: boolean
+          enable_txt: boolean
+          max_file_size_mb: number
+        }[]
+      }
       grant_credits: { Args: { _n: number; _user_id: string }; Returns: number }
       has_paid_feature: {
         Args: { _feature: string; _user_id: string }
@@ -3224,8 +3598,21 @@ export type Database = {
         Args: { _reason?: string; _request_id: string }
         Returns: undefined
       }
+      request_subscription_cancellation: { Args: never; Returns: Json }
       reset_monthly_credits: { Args: never; Returns: number }
       reset_monthly_illustration_credits: { Args: never; Returns: number }
+      resolve_effective_plan_tier: {
+        Args: { _user_id: string }
+        Returns: string
+      }
+      upsert_pdf_story_media: {
+        Args: { p_metadata: Json; p_story_id: string; p_url: string }
+        Returns: {
+          id: string
+          status: Database["public"]["Enums"]["media_status"]
+          url: string
+        }[]
+      }
       user_daily_upload_bytes: { Args: { _user_id: string }; Returns: number }
     }
     Enums: {
@@ -3238,6 +3625,17 @@ export type Database = {
         | "custom"
       ai_usage_status: "success" | "error" | "blocked" | "quota_exceeded"
       app_role: "admin" | "user" | "editor" | "super_admin" | "support"
+      media_status: "PENDING" | "PROCESSING" | "COMPLETED" | "FAILED"
+      media_type: "ILLUSTRATION" | "AUDIO" | "PDF"
+      story_status:
+        | "draft"
+        | "queued"
+        | "generating"
+        | "generated"
+        | "illustrating"
+        | "narrating"
+        | "completed"
+        | "failed"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -3253,12 +3651,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -3282,11 +3680,11 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -3307,11 +3705,11 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -3332,11 +3730,11 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -3349,11 +3747,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -3375,6 +3773,18 @@ export const Constants = {
       ],
       ai_usage_status: ["success", "error", "blocked", "quota_exceeded"],
       app_role: ["admin", "user", "editor", "super_admin", "support"],
+      media_status: ["PENDING", "PROCESSING", "COMPLETED", "FAILED"],
+      media_type: ["ILLUSTRATION", "AUDIO", "PDF"],
+      story_status: [
+        "draft",
+        "queued",
+        "generating",
+        "generated",
+        "illustrating",
+        "narrating",
+        "completed",
+        "failed",
+      ],
     },
   },
 } as const
