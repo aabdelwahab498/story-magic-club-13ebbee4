@@ -91,29 +91,6 @@ export class StoryExportError extends Error {
   }
 }
 
-type EdgeErrorBody = { error?: string; code?: string; retry_after?: number; message?: string };
-
-async function readEdgeError(error: unknown): Promise<StoryExportError> {
-  let code = "network_error";
-  let message = (error as Error)?.message;
-  let status: number | undefined;
-  let retryAfter: number | undefined;
-  const ctx = (error as { context?: Response })?.context;
-  if (ctx && typeof ctx.text === "function") {
-    status = ctx.status;
-    const body = await ctx.text();
-    try {
-      const parsed = JSON.parse(body) as EdgeErrorBody;
-      code = parsed.error ?? parsed.code ?? code;
-      retryAfter = parsed.retry_after;
-      message = parsed.message ?? message;
-    } catch {
-      code = body?.slice(0, 120) || code;
-    }
-  }
-  return new StoryExportError(code, message, { status, retryAfter });
-}
-
 export async function exportStoryAsTxt(_input: ExportTxtInput): Promise<ExportTxtResult> {
   throw new Error("Text export is not yet migrated to Backend Core");
 }
@@ -133,6 +110,7 @@ export async function exportStoryAsPdf(input: ExportPdfInput): Promise<ExportPdf
     return {
       exportId: "migrated_" + input.storyId,
       downloadUrl: url,
+      previewUrl: null,
       fileName: `${input.title || "story"}.pdf`,
       fileSize: 0,
       pageCount: input.pages.length,

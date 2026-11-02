@@ -34,7 +34,7 @@ const Pricing = () => {
   const isAr = i18n.language?.startsWith("ar");
   const navigate = useNavigate();
   const { user, session } = useAuth();
-  const { plan: currentPlanSlug } = useSubscription();
+  const { tier: currentPlanSlug } = useSubscription();
   const { startUpgrade, isUpgrading } = useUpgrade();
 
   const q = useQuery({ 
