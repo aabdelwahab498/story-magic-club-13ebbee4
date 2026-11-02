@@ -89,27 +89,6 @@ export default defineConfig(({ mode }) => ({
       "@": path.resolve(__dirname, "./src"),
     },
   },
-  build: {
-    rollupOptions: {
-      output: {
-        manualChunks(id) {
-          if (id.includes("node_modules")) {
-            if (id.includes("@supabase") || id.includes("supabase")) {
-              return "vendor-supabase";
-            }
-            if (id.includes("react") || id.includes("scheduler")) {
-              return "vendor-react";
-            }
-            if (id.includes("lucide")) {
-              return "vendor-icons";
-            }
-            if (id.includes("recharts") || id.includes("d3")) {
-              return "vendor-charts";
-            }
-            return "vendor";
-          }
-        },
-      },
-    },
-  },
+  // Let Rollup keep shared dependencies together to avoid circular vendor
+  // chunks evaluating React consumers before React has initialized.
 }));

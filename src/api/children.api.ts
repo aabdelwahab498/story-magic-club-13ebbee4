@@ -28,8 +28,12 @@ export interface UpdateChildProfileDto {
 }
 
 export const childrenApi = {
-  getChildren: () => {
-    return apiClient<ChildProfile[]>('/users/me/children');
+  getChildren: async (): Promise<ChildProfile[]> => {
+    const children = await apiClient<unknown>('/users/me/children');
+    if (!Array.isArray(children)) {
+      throw new Error('Invalid child profiles response.');
+    }
+    return children;
   },
 
   getChild: (id: string) => {
