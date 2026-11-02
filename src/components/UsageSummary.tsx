@@ -14,13 +14,17 @@ const fetchUsageSummary = async (token: string) => {
 
 export const UsageSummary = () => {
   const { session } = useAuth();
-  const { limits, plan } = useSubscription();
-  const { t, i18n } = useTranslation();
+  const { plan, tier } = useSubscription();
+  const { i18n } = useTranslation();
   const isAr = i18n.language?.startsWith('ar');
 
   const { data: usage, isLoading, error } = useQuery({
     queryKey: ["usage-summary", session?.access_token],
-    queryFn: () => fetchUsageSummary(session?.access_token!),
+    queryFn: () => {
+      const token = session?.access_token;
+      if (!token) throw new Error("Sign in to view usage");
+      return fetchUsageSummary(token);
+    },
     enabled: !!session?.access_token
   });
 
@@ -32,33 +36,31 @@ export const UsageSummary = () => {
     return null;
   }
 
-  const limitStories = limits?.['STORIES_PER_MONTH'];
-  const limitIllustrations = limits?.['ILLUSTRATIONS_PER_MONTH'];
-  const limitPdfs = limits?.['PDF_EXPORTS_PER_MONTH'];
+  const limitStories = plan?.monthly_story_limit;
 
   return (
     <div className="p-3 text-sm">
       <div className="font-bold text-xs uppercase tracking-wide opacity-60 mb-2">
-        {isAr ? "استخدامك هذا الشهر" : "Usage This Month"} - {plan}
+        {isAr ? "استخدامك هذا الشهر" : "Usage This Month"} - {tier}
       </div>
       
       <div className="space-y-3">
         <div className="flex justify-between items-center">
           <span>{isAr ? "القصص" : "Stories"}:</span>
-          <span className="font-semibold">{usage.storiesCreated} / {limitStories === null ? '∞' : limitStories || 0}</span>
+          <span className="font-semibold">{usage.storiesCreated}{limitStories !== undefined ? ` / ${limitStories === null ? '∞' : limitStories}` : ''}</span>
         </div>
         
-        {(limitIllustrations !== null && limitIllustrations !== undefined && limitIllustrations > 0) || usage.illustrationsGenerated > 0 ? (
+        {usage.illustrationsGenerated > 0 ? (
           <div className="flex justify-between items-center">
             <span>{isAr ? "الرسومات" : "Illustrations"}:</span>
-            <span className="font-semibold">{usage.illustrationsGenerated} / {limitIllustrations === null ? '∞' : limitIllustrations || 0}</span>
+            <span className="font-semibold">{usage.illustrationsGenerated}</span>
           </div>
         ) : null}
 
-        {(limitPdfs !== null && limitPdfs !== undefined && limitPdfs > 0) || usage.pdfExports > 0 ? (
+        {usage.pdfExports > 0 ? (
           <div className="flex justify-between items-center">
             <span>{isAr ? "تصدير PDF" : "PDF Exports"}:</span>
-            <span className="font-semibold">{usage.pdfExports} / {limitPdfs === null ? '∞' : limitPdfs || 0}</span>
+            <span className="font-semibold">{usage.pdfExports}</span>
           </div>
         ) : null}
       </div>
