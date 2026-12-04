@@ -146,7 +146,7 @@ serve(async (req) => {
 
     const results = (await Promise.all(tasks)).sort((a, b) => a.index - b.index);
     const okCount = results.filter((r) => r.status === "ready").length;
-    console.log(`[trial-illustrate] generated ${okCount}/${results.length} for ip=${ip}`);
+    console.log(`[trial-illustrate] generated ${okCount}/${results.length}`);
 
     return json({ illustrations: results, total: results.length, ready: okCount }, 200, corsHeaders);
   } catch (e) {

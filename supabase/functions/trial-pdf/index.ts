@@ -238,7 +238,7 @@ serve(async (req) => {
     for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
     const base64 = btoa(binary);
 
-    console.log(`[trial-pdf] pdf rendered pages=${sorted.length} sizeKB=${Math.round(bytes.length / 1024)} ip=${ip}`);
+    console.log(`[trial-pdf] pdf rendered pages=${sorted.length} sizeKB=${Math.round(bytes.length / 1024)}`);
     return jsonResp({
       pdfBase64: base64,
       mimeType: "application/pdf",

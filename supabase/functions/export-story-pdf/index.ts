@@ -228,7 +228,10 @@ Deno.serve(async (req) => {
   if (!rl.allowed) return rateLimitResponse(rl, corsHeaders);
 
   const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, { auth: { persistSession: false } });
-  const { data: isAdmin } = await admin.rpc("has_role", { _user_id: userId, _role: "admin" });
+  const { data: isAdmin, error: roleErr } = await admin.rpc("has_role", { _user_id: userId, _role: "admin" });
+  const { data: paidAllowed, error: gateErr } = await admin.rpc("has_paid_feature", { _user_id: userId, _feature: "pdf" });
+  if (roleErr || gateErr) return friendly("subscription_check_failed", 503);
+  if (!paidAllowed && !isAdmin) return json({ error: "subscription_required", feature: "pdf", blocked: true }, 403);
 
   let title = normalizeText(payload.title) || "My Story";
   let language = (payload.language || "en").toLowerCase().slice(0, 10);
@@ -236,14 +239,8 @@ Deno.serve(async (req) => {
   let existingPdfUrl: string | null = null;
   let childId = payload.child_id ?? null;
 
-  if (storyId && pages.length === 0) {
-    const { data: paidAllowed, error: gateErr } = await admin.rpc("has_paid_feature", { _user_id: userId, _feature: "pdf" });
-    if (gateErr) {
-      console.error("[export-story-pdf] gate check failed", gateErr);
-      return friendly("subscription_check_failed", 500);
-    }
-    if (!paidAllowed && !isAdmin) return json({ error: "subscription_required", feature: "pdf", blocked: true }, 200);
-
+  let authorizedStoryOwner: string | null = null;
+  if (storyId) {
     const { data: story, error: storyErr } = await admin
       .from("ai_story_history")
       .select("id,user_id,title,pages,generated_story,language,pdf_url,child_profile_id")
@@ -251,7 +248,9 @@ Deno.serve(async (req) => {
       .maybeSingle();
     if (storyErr || !story) return friendly("story_not_found", 404);
     if (story.user_id !== userId && !isAdmin) return friendly("forbidden", 403);
+    authorizedStoryOwner = story.user_id;
 
+    if (pages.length === 0) {
     title = normalizeText(story.title) || title;
     language = (story.language || language).toLowerCase().slice(0, 10);
     childId = story.child_profile_id ?? childId;
@@ -293,6 +292,9 @@ Deno.serve(async (req) => {
         reused: true,
       });
     }
+    }
+    // Child linkage is authoritative even when the caller supplies page text.
+    childId = story.child_profile_id ?? null;
   }
 
   if (!title) return friendly("title_required", 400);
@@ -430,8 +432,9 @@ Deno.serve(async (req) => {
       pdf_metadata: { page_count: pages.length, theme_color: payload.theme_color ?? null, embedded_images: embedded },
     }).eq("id", exportId);
 
-    if (storyId) {
-      await admin.from("ai_story_history").update({ pdf_url: publicUrl, updated_at: new Date().toISOString() }).eq("id", storyId);
+    if (storyId && authorizedStoryOwner) {
+      await admin.from("ai_story_history").update({ pdf_url: publicUrl, updated_at: new Date().toISOString() })
+        .eq("id", storyId).eq("user_id", authorizedStoryOwner);
     }
 
     await admin.from("export_logs").insert({

@@ -42,6 +42,9 @@
 - **Performance:** Keep bundles small; use dynamic imports for large admin pages.
 - Let Rollup manage shared vendor dependencies instead of grouping packages by name; forced React/vendor splits can create initialization cycles and a blank production page.
 - The API client defaults to the canonical Backend Core v2 origin and rejects HTML fallback responses; SPA hosting must not be mistaken for successful API data.
+- Privileged maintenance functions use the shared verified-caller guard; missing credentials never represent scheduled-service authority.
+- Story and download quota counts use protected persistence evidence in existing usage events, so deleting visible history cannot reset limits.
+- Security deployment must enumerate active function names explicitly and exclude contained legacy functions, preventing accidental reactivation.
 
 ---
 

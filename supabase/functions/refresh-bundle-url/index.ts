@@ -4,6 +4,7 @@
 import { buildCorsHeaders, handlePreflight } from "../_shared/cors.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { ownsBundlePath } from "../_shared/securityRules.ts";
 
 const SIGNED_URL_TTL = 3600;
 
@@ -20,7 +21,7 @@ serve(async (req) => {
 
   try {
     const raw = (await req.json().catch(() => ({}))) as { jobId?: string };
-    const jobId = typeof raw.jobId === "string" ? raw.jobId.slice(0, 64) : "";
+    const jobId = typeof raw.jobId === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(raw.jobId) ? raw.jobId : "";
     if (!jobId) return json({ error: "missing_jobId" }, 400);
 
     const authHeader = req.headers.get("Authorization") ?? "";
@@ -49,9 +50,22 @@ serve(async (req) => {
       return json({ error: "bundle_not_ready" }, 409);
     }
 
+    const expectedPath = `${userId}/${job.id}.zip`;
+    if (!ownsBundlePath(userId, job.bundle_path) || job.bundle_path !== expectedPath) {
+      return json({ error: "forbidden" }, 403);
+    }
+    const { data: paidAllowed, error: gateError } = await admin.rpc("has_paid_feature", {
+      _user_id: userId, _feature: "pdf",
+    });
+    const { data: isAdmin, error: roleError } = await admin.rpc("has_role", {
+      _user_id: userId, _role: "admin",
+    });
+    if (gateError || roleError) return json({ error: "subscription_check_failed" }, 503);
+    if (!paidAllowed && !isAdmin) return json({ error: "subscription_required", feature: "pdf", blocked: true }, 403);
+
     const { data: signed, error: sErr } = await admin.storage
       .from("story-bundles")
-      .createSignedUrl(job.bundle_path, SIGNED_URL_TTL);
+      .createSignedUrl(expectedPath, SIGNED_URL_TTL);
     if (sErr || !signed) return json({ error: "sign_failed" }, 500);
 
     await admin

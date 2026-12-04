@@ -1,4 +1,5 @@
 import { buildCorsHeaders, handlePreflight } from "../_shared/cors.ts";
+import { AccessDenied, conversationMessages } from "../_shared/securityRules.ts";
 // AI Assistant edge function — kid-friendly bedtime helper
 // Streams responses via Lovable AI Gateway (no API key required from user).
 
@@ -90,12 +91,7 @@ Deno.serve(async (req: Request) => {
         status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
-    const ALLOWED_ROLES = new Set(["user", "assistant", "system"]);
-    const messages = messagesIn.map((m: any) => {
-      const role = ALLOWED_ROLES.has(m?.role) ? m.role : "user";
-      const content = typeof m?.content === "string" ? m.content.slice(0, 4000) : "";
-      return { role, content };
-    }).filter((m) => m.content.length > 0);
+    const messages = conversationMessages(messagesIn);
     if (messages.length === 0) {
       return new Response(JSON.stringify({ error: "empty_messages" }), {
         status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -212,6 +208,11 @@ Deno.serve(async (req: Request) => {
       headers: { ...corsHeaders, "Content-Type": "text/event-stream" },
     });
   } catch (e) {
+    if (e instanceof AccessDenied) {
+      return new Response(JSON.stringify({ error: e.code }), {
+        status: e.status, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
     console.error("ai-assistant error:", e);
     return new Response(
       JSON.stringify({ error: e instanceof Error ? e.message : "Unknown error" }),

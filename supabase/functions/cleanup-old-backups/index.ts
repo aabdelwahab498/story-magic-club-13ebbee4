@@ -1,6 +1,7 @@
 // cleanup-old-backups — deletes backups past their expires_at (storage + row).
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { accessError, requireCaller } from "../_shared/securityAuth.ts";
 
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, content-type, apikey" };
 const json = (o: unknown, s = 200) =>
@@ -8,6 +9,8 @@ const json = (o: unknown, s = 200) =>
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  try { await requireCaller(req, { allowService: true, adminOnly: true }); }
+  catch (error) { return accessError(error, cors); }
 
   const admin = createClient(
     Deno.env.get("SUPABASE_URL")!,

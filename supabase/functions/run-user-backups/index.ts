@@ -5,6 +5,8 @@
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { accessError, requireCaller } from "../_shared/securityAuth.ts";
+import { AccessDenied, backupTarget } from "../_shared/securityRules.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -17,37 +19,21 @@ const json = (o: unknown, s = 200) =>
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
 
+  let targetUserId: string | null;
+  try {
+    const caller = await requireCaller(req, { allowService: true });
+    const body = await req.json().catch(() => ({})) as { userId?: unknown };
+    if (body.userId !== undefined && (typeof body.userId !== "string" ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.userId))) {
+      throw new AccessDenied(400, "invalid_user_id");
+    }
+    targetUserId = backupTarget(caller, body.userId as string | undefined);
+  } catch (error) { return accessError(error, cors); }
+
   const admin = createClient(
     Deno.env.get("SUPABASE_URL")!,
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
   );
-
-  // Optional body: { userId?: string } — restricts run to one user (retry).
-  // When called by an authenticated user, only allow them to retry their own.
-  let targetUserId: string | null = null;
-  try {
-    const body = (await req.json().catch(() => ({}))) as { userId?: string };
-    if (typeof body.userId === "string" && body.userId.length > 0) {
-      const authHeader = req.headers.get("Authorization") ?? "";
-      if (authHeader) {
-        const userClient = createClient(
-          Deno.env.get("SUPABASE_URL")!,
-          Deno.env.get("SUPABASE_ANON_KEY")!,
-          { global: { headers: { Authorization: authHeader } } },
-        );
-        const { data: u } = await userClient.auth.getUser();
-        const callerId = u?.user?.id;
-        // Allow self-retry; admins (no JWT here = service role from cron) bypass.
-        if (callerId && callerId !== body.userId) {
-          // Check admin role
-          const { data: isAdmin } = await admin
-            .from("user_roles").select("role").eq("user_id", callerId).eq("role", "admin").maybeSingle();
-          if (!isAdmin) return json({ error: "forbidden" }, 403);
-        }
-      }
-      targetUserId = body.userId;
-    }
-  } catch { /* no body */ }
 
   const today = new Date().toISOString().slice(0, 10);
 
