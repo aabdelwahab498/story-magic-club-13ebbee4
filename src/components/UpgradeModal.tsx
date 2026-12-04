@@ -11,29 +11,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { useAuth } from "@/hooks/useAuth";
-
-interface PlanAPI {
-  id: string;
-  name: Record<string, string>;
-  slug: string;
-  description: Record<string, string>;
-  price_usd: number;
-  price_egp: number;
-  is_featured: boolean;
-  features: string[];
-  limits: Record<string, number | null>;
-}
-
-const fetchBackendPlans = async (token?: string): Promise<PlanAPI[]> => {
-  const headers: HeadersInit = {};
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
-  }
-  const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/api/v2/subscriptions/plans`, { headers });
-  if (!res.ok) throw new Error("Failed to fetch plans");
-  return res.json();
-};
+import { accountApi } from "@/api/account.api";
 
 interface UpgradeModalProps {
   open: boolean;
@@ -49,11 +27,9 @@ interface UpgradeModalProps {
 const UpgradeModal = ({ open, onOpenChange, reason }: UpgradeModalProps) => {
   const { t, i18n } = useTranslation();
   const isAr = i18n.language?.startsWith("ar");
-  const { session } = useAuth();
-
   const { data: plans } = useQuery({
-    queryKey: ["backend-plans", session?.access_token],
-    queryFn: () => fetchBackendPlans(session?.access_token),
+    queryKey: ["backend-plans"],
+    queryFn: accountApi.getPlans,
     staleTime: 5 * 60_000,
     enabled: open,
   });

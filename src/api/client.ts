@@ -1,12 +1,13 @@
 import axios from 'axios';
 import { errorMapper } from './errors';
+import { supabase } from '@/integrations/supabase/client';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'https://najmah-api.nextnext-gen.com/api/v2';
 
-// Axios instance with HttpOnly cookie support (withCredentials: true)
+// Use the same renewable caller session as Cloud/RLS requests. Ignore stale API cookies.
 export const axiosInstance = axios.create({
   baseURL: API_BASE_URL,
-  withCredentials: true,
+  withCredentials: false,
   timeout: 90000, // 90 second timeout for long-running AI generation & retry windows
   headers: {
     'Content-Type': 'application/json',
@@ -15,8 +16,19 @@ export const axiosInstance = axios.create({
 
 // Request Interceptor
 axiosInstance.interceptors.request.use(
-  (config) => {
-    // We can add tracking, CSRF headers, or logic here in the future
+  async (config) => {
+    const { data, error } = await supabase.auth.getSession();
+    if (error) throw error;
+    // Never attach the caller credential to a different origin via an absolute URL.
+    const target = new URL(config.url || '', `${API_BASE_URL.replace(/\/$/, '')}/`);
+    if (target.origin !== new URL(API_BASE_URL).origin) {
+      throw new Error('API requests must use the configured backend origin.');
+    }
+    if (data.session?.access_token) {
+      config.headers.set('Authorization', `Bearer ${data.session.access_token}`);
+    } else {
+      config.headers.delete('Authorization');
+    }
     return config;
   },
   (error) => Promise.reject(error)
@@ -51,6 +63,7 @@ export const apiClient = async <T>(
     data: options.body,
     headers: options.headers as Record<string, string>,
     timeout: options.timeout,
+    withCredentials: options.credentials === 'include',
   });
   
   // SPA hosts return index.html with HTTP 200 for unknown API paths. Treat

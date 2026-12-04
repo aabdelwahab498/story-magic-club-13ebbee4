@@ -45,6 +45,8 @@
 - Privileged maintenance functions use the shared verified-caller guard; missing credentials never represent scheduled-service authority.
 - Story and download quota counts use protected persistence evidence in existing usage events, so deleting visible history cannot reset limits.
 - Security deployment must enumerate active function names explicitly and exclude contained legacy functions, preventing accidental reactivation.
+- Browser authentication uses one renewable Cloud session for both RLS and Backend Core Bearer requests; cookie-only identity objects cannot authenticate existing Cloud consumers.
+- Account plans, credits, usage and checkout use the shared canonical API client; authenticated requests ignore stale API cookies and never automatically retry POST operations.
 
 ---
 

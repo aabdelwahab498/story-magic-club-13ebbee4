@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
+import { authApi } from "@/api/auth.api";
 
 const REMEMBER_KEY = "admin-remember";
 const LAST_ACTIVITY_KEY = "admin-last-activity";
@@ -49,7 +49,7 @@ export function useAdminSession() {
 
     const signOutForIdle = async () => {
       try {
-        await supabase.auth.signOut();
+        await authApi.signOut();
       } catch {
         /* noop */
       }
@@ -104,7 +104,7 @@ export function useAdminSession() {
 
 export async function adminSignOut(navigate: (p: string, opts?: { replace?: boolean }) => void) {
   try {
-    await supabase.auth.signOut();
+    await authApi.signOut();
   } catch {
     /* noop */
   }

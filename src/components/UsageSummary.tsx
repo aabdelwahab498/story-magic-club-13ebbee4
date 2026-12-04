@@ -3,29 +3,18 @@ import { useAuth } from "@/hooks/useAuth";
 import { useSubscription } from "@/hooks/useSubscription";
 import { Loader2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-
-const fetchUsageSummary = async (token: string) => {
-  const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/api/v2/users/me/usage`, {
-    headers: { Authorization: `Bearer ${token}` }
-  });
-  if (!res.ok) throw new Error("Failed to fetch usage");
-  return res.json();
-};
+import { accountApi } from "@/api/account.api";
 
 export const UsageSummary = () => {
-  const { session } = useAuth();
+  const { user } = useAuth();
   const { plan, tier } = useSubscription();
   const { i18n } = useTranslation();
   const isAr = i18n.language?.startsWith('ar');
 
   const { data: usage, isLoading, error } = useQuery({
-    queryKey: ["usage-summary", session?.access_token],
-    queryFn: () => {
-      const token = session?.access_token;
-      if (!token) throw new Error("Sign in to view usage");
-      return fetchUsageSummary(token);
-    },
-    enabled: !!session?.access_token
+    queryKey: ["usage-summary", user?.id],
+    queryFn: accountApi.getUsage,
+    enabled: !!user
   });
 
   if (isLoading) {

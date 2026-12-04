@@ -6,40 +6,19 @@ import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
 import { useSubscription } from "@/hooks/useSubscription";
 import { useUpgrade } from "@/hooks/useUpgrade";
-
-interface PlanAPI {
-  id: string;
-  name: Record<string, string>;
-  slug: string;
-  description: Record<string, string>;
-  price_usd: number;
-  price_egp: number;
-  is_featured: boolean;
-  features: string[];
-  limits: Record<string, number | null>;
-}
-
-const fetchBackendPlans = async (token?: string): Promise<PlanAPI[]> => {
-  const headers: HeadersInit = {};
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
-  }
-  const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/api/v2/subscriptions/plans`, { headers });
-  if (!res.ok) throw new Error("Failed to fetch plans");
-  return res.json();
-};
+import { accountApi } from "@/api/account.api";
 
 const Pricing = () => {
   const { t, i18n } = useTranslation();
   const isAr = i18n.language?.startsWith("ar");
   const navigate = useNavigate();
-  const { user, session } = useAuth();
+  const { user } = useAuth();
   const { tier: currentPlanSlug } = useSubscription();
   const { startUpgrade, isUpgrading } = useUpgrade();
 
   const q = useQuery({ 
-    queryKey: ["backend-plans", session?.access_token], 
-    queryFn: () => fetchBackendPlans(session?.access_token) 
+    queryKey: ["backend-plans"],
+    queryFn: accountApi.getPlans
   });
 
   const handleUpgradeClick = (planSlug: string) => {

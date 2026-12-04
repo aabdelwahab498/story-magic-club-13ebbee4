@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Loader2, Shield, KeyRound, Mail, Lock } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { authApi } from "@/api/auth.api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,7 +19,7 @@ const AdminAuth = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
-  const { session, isStaff, loading: authLoading, refreshAdmin } = useAuth();
+  const { session, isStaff, loading: authLoading, refreshAdmin, signOut } = useAuth();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -33,7 +34,7 @@ const AdminAuth = () => {
     // Support `/admin/auth?signout=1` — force sign-out before showing the form.
     const params = new URLSearchParams(location.search);
     if (params.get("signout") === "1") {
-      void supabase.auth.signOut().finally(() => {
+      void signOut().finally(() => {
         try {
           localStorage.removeItem("admin-last-activity");
           localStorage.removeItem("admin-remember");
@@ -48,14 +49,15 @@ const AdminAuth = () => {
     if (session && isStaff) {
       navigate("/admin/dashboard", { replace: true });
     }
-  }, [authLoading, session, isStaff, navigate, location.search]);
+  }, [authLoading, session, isStaff, navigate, location.search, signOut]);
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
     setAdminRemember(remember);
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) {
+    try {
+      await authApi.login({ email, password });
+    } catch (error) {
       setSubmitting(false);
       toast.error(describeAuthError(error, t, "signin"), { duration: 7000 });
       return;
@@ -70,15 +72,9 @@ const AdminAuth = () => {
     setSubmitting(false);
 
     // Re-check staff status after refresh
-    const userId = data.user?.id;
-    if (userId) {
-      const { data: roles } = await supabase
-        .from("user_roles")
-        .select("role")
-        .eq("user_id", userId);
-      const isStaffNow = (roles ?? []).some(
-        (r) => r.role === "admin" || r.role === "editor"
-      );
+    try {
+      const me = await authApi.getMe();
+      const isStaffNow = me.roles.some((role) => role === "admin" || role === "editor");
       if (isStaffNow) {
         toast.success(t("admin_auth.welcome", "Welcome back, Admin ✨"));
         navigate("/admin/dashboard", { replace: true });
@@ -90,6 +86,8 @@ const AdminAuth = () => {
           )
         );
       }
+    } catch (error) {
+      toast.error(describeAuthError(error, t, "signin"), { duration: 7000 });
     }
   };
 

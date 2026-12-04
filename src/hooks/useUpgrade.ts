@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
+import { accountApi } from '@/api/account.api';
+import { useRef } from 'react';
 
 export function useUpgrade() {
   const { session } = useAuth();
   const [isUpgrading, setIsUpgrading] = useState(false);
+  const pending = useRef(false);
 
   const startUpgrade = async (planId: string) => {
     if (!session?.access_token) {
@@ -12,22 +15,12 @@ export function useUpgrade() {
       return;
     }
 
+    if (pending.current) return;
+
     try {
+      pending.current = true;
       setIsUpgrading(true);
-      const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/api/v2/billing/checkout`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${session.access_token}`,
-        },
-        body: JSON.stringify({ planId }),
-      });
-
-      if (!res.ok) {
-        throw new Error('Failed to create checkout session');
-      }
-
-      const data = await res.json();
+      const data = await accountApi.createCheckout(planId);
       
       if (data.checkoutUrl) {
         window.location.href = data.checkoutUrl;
@@ -37,6 +30,7 @@ export function useUpgrade() {
     } catch (error: any) {
       toast.error(error.message || 'An error occurred while upgrading');
     } finally {
+      pending.current = false;
       setIsUpgrading(false);
     }
   };

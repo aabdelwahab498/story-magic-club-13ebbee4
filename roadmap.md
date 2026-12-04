@@ -23,3 +23,11 @@
 - [x] Retire the four discoverable source directories and add the five-name CI/deployment source guard.
 - [x] Undeploy only claim-admin, n8n-export-pdf, n8n-story-generate and admin-n8n-settings; keep paddle-create-catalog absent.
 - [x] Verify all five return 404 immediately and across post-operation checks, confirm the 24 fixes remain intact, and report any residual blocker.
+
+# Authentication regression monitoring findings
+- [x] Confirm both findings and verify Backend Core accepts the real Cloud caller session.
+- [x] Restore a single renewable session for normal/admin login and existing Cloud/RLS services.
+- [x] Move pricing, checkout, credits and usage to the canonical API client without automatic POST retries.
+- [x] Run 41 regression tests and 8 retirement-guard tests; verify real test-account credits/usage, intercepted checkout, non-staff denial and existing staff dashboard access without purchasing, granting roles or publishing.
+- [x] Verify the upgrade finding and resolve it; leave the broader credits/download/admin finding active pending a real owned-story export acceptance check.
+- [ ] Complete owned-story export/download acceptance for finding 54e12de6-ee20-50f0-8ec1-b2e54dc3c0c5 (blocked: isolated test account has no owned story; no generation, paid export or customer-story operation authorized).

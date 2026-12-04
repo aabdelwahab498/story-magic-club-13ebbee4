@@ -1,15 +1,14 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from "react";
-import { authApi } from "@/api/auth.api";
-import { MeResponse } from "@/api/auth.api";
+import { createContext, useContext, useEffect, useState, useCallback, useRef, ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import type { Session, User } from "@supabase/supabase-js";
+import { supabase } from "@/integrations/supabase/client";
+import { authApi, type MeResponse } from "@/api/auth.api";
 import { AppRole, PermissionKey } from "@/lib/rbac";
 
-/**
- * Authentication context providing session, user, and RBAC helpers.
- * Refactored to use NestJS API /auth/me instead of Supabase Auth.
- */
+/** One renewable caller session for Backend Core, Cloud functions and RLS. */
 interface AuthCtx {
-  session: any | null; // Kept for backwards compatibility
-  user: any | null; // Kept for backwards compatibility
+  session: Session | null;
+  user: User | null;
   roles: AppRole[];
   permissions: PermissionKey[];
   hasPermission: (key: PermissionKey) => boolean;
@@ -25,80 +24,105 @@ interface AuthCtx {
 const Ctx = createContext<AuthCtx | undefined>(undefined);
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
+  const queryClient = useQueryClient();
+  const [session, setSession] = useState<Session | null>(null);
   const [meData, setMeData] = useState<MeResponse | null>(null);
-  const [authLoading, setAuthLoading] = useState<boolean>(true);
+  const [authLoading, setAuthLoading] = useState(true);
+  const currentSession = useRef<Session | null>(null);
+  const revision = useRef(0);
+  const mounted = useRef(false);
 
-  const fetchMe = async () => {
-    try {
-      const data = await authApi.getMe();
-      setMeData(data);
-    } catch (err) {
-      setMeData(null);
-    } finally {
-      setAuthLoading(false);
+  const applySession = useCallback((next: Session | null) => {
+    const version = ++revision.current;
+    if (currentSession.current?.user.id !== next?.user.id) {
+      // Cancel/remove account data before a different identity becomes visible.
+      queryClient.clear();
     }
-  };
+    currentSession.current = next;
+    setSession(next);
+    setMeData(null);
+    setAuthLoading(!!next);
+    return version;
+  }, [queryClient]);
 
-  useEffect(() => {
-    fetchMe();
+  const fetchMe = useCallback(async (next: Session, version: number) => {
+    try {
+      const me = await authApi.getMe();
+      if (mounted.current && revision.current === version && me.id === next.user.id) {
+        setMeData(me);
+      }
+    } catch {
+      // A failed role lookup must not grant privileges or destroy a valid caller session.
+    } finally {
+      if (mounted.current && revision.current === version) setAuthLoading(false);
+    }
   }, []);
 
-  const roles = meData?.roles || [];
-  const permissions = meData?.permissions || [];
+  useEffect(() => {
+    mounted.current = true;
+    let eventSeen = false;
+    const timers = new Set<ReturnType<typeof setTimeout>>();
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, next) => {
+      eventSeen = true;
+      const version = applySession(next);
+      if (next) {
+        // Auth callbacks run under the auth client's lock; defer API/getSession calls.
+        const timer = setTimeout(() => {
+          timers.delete(timer);
+          if (mounted.current && revision.current === version) void fetchMe(next, version);
+        }, 0);
+        timers.add(timer);
+      }
+    });
+    void supabase.auth.getSession().then(({ data, error }) => {
+      if (!mounted.current || eventSeen) return;
+      const next = error ? null : data.session;
+      const version = applySession(next);
+      if (next) void fetchMe(next, version);
+    }).catch(() => {
+      if (mounted.current && !eventSeen) applySession(null);
+    });
+    return () => {
+      mounted.current = false;
+      ++revision.current;
+      subscription.unsubscribe();
+      timers.forEach(clearTimeout);
+    };
+  }, [applySession, fetchMe]);
 
+  const refreshAdmin = useCallback(async () => {
+    const { data, error } = await supabase.auth.getSession();
+    if (!mounted.current) return;
+    const next = error ? null : data.session;
+    const version = applySession(next);
+    if (next) await fetchMe(next, version);
+  }, [applySession, fetchMe]);
+
+  const signOut = useCallback(async () => {
+    applySession(null);
+    await authApi.signOut();
+  }, [applySession]);
+
+  // Backend identity must match the current session, including during account switches.
+  const verifiedMe = meData?.id === session?.user.id ? meData : null;
+  const roles = verifiedMe?.roles ?? [];
+  const permissions = verifiedMe?.permissions ?? [];
   const hasRole = (role: AppRole) => roles.includes(role);
   const hasPermission = (key: PermissionKey) => permissions.includes(key);
-
   const isAdmin = hasRole("admin");
   const isEditor = hasRole("editor");
-  const isStaff = isAdmin || isEditor;
-
-  const signOut = async () => {
-    try {
-      await authApi.signOut();
-    } finally {
-      setMeData(null);
-    }
-  };
-
-  const refreshAdmin = async () => {
-    await fetchMe();
-  };
-
-  // Map MeResponse to legacy user object format to avoid breaking UI components
-  const user = meData ? {
-    id: meData.id,
-    email: meData.email,
-    user_metadata: { display_name: meData.email?.split("@")[0] || "" }
-  } : null;
-
-  // Mock session object
-  const session = user ? { user } : null;
 
   return (
-    <Ctx.Provider
-      value={{
-        session,
-        user,
-        roles,
-        permissions,
-        hasPermission,
-        hasRole,
-        isAdmin,
-        isEditor,
-        isStaff,
-        loading: authLoading,
-        signOut,
-        refreshAdmin,
-      }}
-    >
+    <Ctx.Provider value={{ session, user: session?.user ?? null, roles, permissions,
+      hasPermission, hasRole, isAdmin, isEditor, isStaff: isAdmin || isEditor,
+      loading: authLoading, signOut, refreshAdmin }}>
       {children}
     </Ctx.Provider>
   );
 };
 
 export const useAuth = () => {
-  const v = useContext(Ctx);
-  if (!v) throw new Error("useAuth must be used within AuthProvider");
-  return v;
+  const value = useContext(Ctx);
+  if (!value) throw new Error("useAuth must be used within AuthProvider");
+  return value;
 };
