@@ -3,6 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { corsHeaders } from "../_shared/cors.ts";
 import { checkRateLimit, rateLimitResponse } from "../_shared/rateLimit.ts";
 import { PDFDocument, rgb } from "https://esm.sh/pdf-lib@1.17.1";
+// @ts-expect-error The runtime default exists but upstream declarations omit it.
 import fontkit from "https://esm.sh/@pdf-lib/fontkit@1.1.1";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
