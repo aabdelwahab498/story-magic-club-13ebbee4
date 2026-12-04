@@ -129,7 +129,20 @@ Both services listen to termination signals (`SIGTERM`, `SIGINT`).
 
 ---
 
-## 6. Troubleshooting
+## 6. Edge Function Containment Release Gate
+
+Before any Edge Function deployment or release, run:
+
+```bash
+node --test scripts/check-retired-edge-functions.test.mjs
+node scripts/check-retired-edge-functions.mjs
+```
+
+The source check must pass before deployment. Never use an unrestricted deploy-all operation. After any authorized active-function deployment and automatic source synchronization, verify that `claim-admin`, `n8n-export-pdf`, `n8n-story-generate`, `admin-n8n-settings`, and `paddle-create-catalog` remain absent and return HTTP 404 through safe, non-mutating gateway checks. Stop the release if any prohibited function reappears.
+
+---
+
+## 7. Troubleshooting
 
 ### Startup Failures
 - **Error:** `Invalid environment configuration` (NestJS) / `pydantic_core.ValidationError` (Python)

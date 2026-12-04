@@ -16,6 +16,10 @@
 - [x] Run focused tests and verify public-page/anonymous-denial behavior; isolated test account creation was declined.
 - [ ] Publish the frontend download-count change (awaiting explicit publish approval).
 - [ ] Complete signed-in production acceptance checks (test-account access declined).
-- [ ] Establish durable containment exclusion: automatic deployment reactivated four legacy endpoints; live deletion was restored, but retained legacy source can be synchronized again (deployment exclusion/source-retirement approval required).
 - [x] Mark 24 verified selected findings fixed; keep 13 unresolved findings active, including unpublished download-count behavior.
-- [ ] Verify final containment after all edits; durable automatic-deployment exclusion remains unavailable without source-retirement approval.
+
+# P0-SEC-05 permanent legacy-function retirement
+- [x] Preserve private source/evidence archive and verify application, cron, database and deployment dependencies.
+- [x] Retire the four discoverable source directories and add the five-name CI/deployment source guard.
+- [x] Undeploy only claim-admin, n8n-export-pdf, n8n-story-generate and admin-n8n-settings; keep paddle-create-catalog absent.
+- [x] Verify all five return 404 immediately and across post-operation checks, confirm the 24 fixes remain intact, and report any residual blocker.

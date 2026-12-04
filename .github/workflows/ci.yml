@@ -7,6 +7,24 @@ on:
     branches: [ "main" ]
 
 jobs:
+  edge-function-source-policy:
+    name: Retired Edge Function Source Policy
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Use Node.js 22.x
+      uses: actions/setup-node@v4
+      with:
+        node-version: '22.x'
+
+    - name: Test source-policy guard
+      run: node --test scripts/check-retired-edge-functions.test.mjs
+
+    - name: Reject prohibited deployable sources
+      run: node scripts/check-retired-edge-functions.mjs
+
   backend-ci:
     name: Backend CI
     runs-on: ubuntu-latest
