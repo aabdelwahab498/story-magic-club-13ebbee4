@@ -21,7 +21,7 @@ This document details all environment variables used across the **Najmah AI Plat
 | `ILLUSTRATION_PROVIDER` | Illustration service provider (`google`, `mock`) | String | Optional | `google` |
 | `AUDIO_PROVIDER` | Narration voice engine provider (`edge`, `mock`) | String | Optional | `edge` |
 | `REQUEST_TIMEOUT` | Global HTTP timeout in milliseconds | Number | Optional | `30000` |
-| `STORAGE_BUCKETS` | Comma-separated Supabase storage buckets | String | Optional | `pdf_exports,audio,illustrations` |
+| `STORAGE_BUCKETS` | Comma-separated Supabase storage buckets | String | Optional | `story-pdfs,story-exports,story-bundles,story-audio,story-images` |
 
 ---
 

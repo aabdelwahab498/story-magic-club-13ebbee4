@@ -59,12 +59,12 @@ This guide provides technical resolutions for common operational issues, startup
 
 ### Symptom: `500 Internal Server Error` during PDF or ZIP export
 ```
-[IllustratedStoryExportService] Failed to export story PDF: Storage bucket 'pdf_exports' does not exist
+[IllustratedStoryExportService] Failed to export story PDF: Storage bucket 'story-pdfs' does not exist
 ```
 
 #### Resolution:
 1. Log into your Supabase dashboard -> Storage.
-2. Verify buckets `pdf_exports`, `audio`, and `illustrations` exist.
+2. Verify buckets `story-pdfs`, `story-exports`, `story-bundles`, `story-audio`, and `story-images` exist.
 3. Ensure storage policies permit `insert` and `select` for service role keys.
 
 ---

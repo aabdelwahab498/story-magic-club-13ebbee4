@@ -22,7 +22,7 @@ We are thrilled to announce the official **v1.0.0 Production Release** of the Na
 ### 2. Microservice Architecture
 * **NestJS API Gateway:** Centralized Monolith API handling authentication, RBAC authorization, credit limits, usage tracking, and Export Center execution.
 * **FastAPI Python AI Microservice:** Resilient LLM microservice executing 4-act planner prompts, writer generators, and retry loops.
-* **Supabase PostgreSQL & Storage:** Database enforced by Row-Level Security (RLS) policies and storage buckets (`pdf_exports`, `audio`, `illustrations`).
+* **Supabase PostgreSQL & Storage:** Database enforced by Row-Level Security (RLS) policies and storage buckets (`story-pdfs`, `story-exports`, `story-bundles`, `story-audio`, `story-images`).
 
 ### 3. Customer Export Center
 * **PDF Book Generator:** Dynamic PDF compilation with cover page, child name, title, date, page illustrations, page numbers, and `Najmah AI Story Platform` branding footer.

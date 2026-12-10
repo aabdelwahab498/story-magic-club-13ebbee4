@@ -50,11 +50,9 @@ export class MediaService {
       return { userId: userOrId, isAdmin: false };
     }
     const roles = userOrId.roles || (userOrId.role ? [userOrId.role] : []);
+    // SUPER_ADMIN intentionally grants no media ownership bypass.
     const isAdmin =
-      roles.includes(Role.ADMIN) ||
-      roles.includes(Role.SUPER_ADMIN) ||
-      roles.includes('admin' as Role) ||
-      roles.includes('super_admin' as Role);
+      roles.includes(Role.ADMIN) || roles.includes('admin' as Role);
     return { userId: userOrId.id, isAdmin };
   }
 

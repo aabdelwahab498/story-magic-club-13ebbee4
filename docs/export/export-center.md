@@ -21,7 +21,7 @@ This document details the Export Center architecture, downloadable asset structu
             │      └── JSZip Dynamic Bundler
             │
             ▼
- [Supabase Storage Bucket: `pdf_exports`] ──► 24h Signed Download URL
+ [Supabase Storage Buckets: `story-pdfs` / `story-exports` / `story-bundles`, path `<userId>/...`] ──► 24h Signed Download URL
 ```
 
 ---
@@ -35,7 +35,7 @@ This document details the Export Center architecture, downloadable asset structu
   ```json
   {
     "status": "COMPLETED",
-    "download_url": "https://<supabase-storage-url>/pdf_exports/story-123.pdf?token=..."
+    "download_url": "https://<supabase-storage-url>/story-pdfs/<userId>/story-123/1700000000000.pdf?token=..."
   }
   ```
 
@@ -58,7 +58,7 @@ This document details the Export Center architecture, downloadable asset structu
   ```json
   {
     "status": "COMPLETED",
-    "download_url": "https://<supabase-storage-url>/pdf_exports/story-123-bundle.zip?token=...",
+    "download_url": "https://<supabase-storage-url>/story-bundles/<userId>/story-123/1700000000000-bundle.zip?token=...",
     "filename": "story-bundle.zip"
   }
   ```

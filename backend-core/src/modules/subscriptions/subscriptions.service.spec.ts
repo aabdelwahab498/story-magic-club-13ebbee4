@@ -286,13 +286,36 @@ describe('SubscriptionsService Canonical Compatibility Tests', () => {
       expect(quota.monthly_used).toBe(2);
     });
 
-    it('should bypass story quota when userContext is admin or super_admin', async () => {
+    it('should bypass story quota when userContext is admin', async () => {
       const adminCtx: any = { roles: ['admin'] };
       const quota = await service.checkStoryQuota('admin-user-id', adminCtx);
       expect(quota.allowed).toBe(true);
       expect(quota.tier).toBe('admin');
       expect(quota.daily_limit).toBe(999999);
       expect(quota.monthly_limit).toBe(999999);
+    });
+
+    it('should NOT bypass story quota for super_admin', async () => {
+      mockSupabaseClient.rpc.mockResolvedValueOnce({
+        data: {
+          allowed: false,
+          tier: 'free',
+          daily_used: 3,
+          daily_limit: 3,
+          monthly_used: 5,
+          monthly_limit: 30,
+          reason: 'daily_limit_reached',
+        },
+        error: null,
+      });
+      const superCtx: any = { roles: ['super_admin'] };
+      const quota = await service.checkStoryQuota('super-admin-id', superCtx);
+      expect(mockSupabaseClient.rpc).toHaveBeenCalledWith('check_story_quota', {
+        _user_id: 'super-admin-id',
+      });
+      expect(quota.allowed).toBe(false);
+      expect(quota.tier).not.toBe('admin');
+      expect(quota.monthly_limit).not.toBe(999999);
     });
   });
 });

@@ -458,18 +458,21 @@ describe('StoriesService', () => {
       });
     });
 
-    it('3. super_admin receives same bypass', async () => {
-      mockChildrenService.getChild.mockResolvedValueOnce({ id: 'child-1', name: 'Child', age: 6 });
+    it('3. super_admin receives NO bypass (quota is enforced)', async () => {
+      mockSubscriptionsService.canAccessFeature.mockResolvedValueOnce({ allowed: true });
       mockSubscriptionsService.checkStoryQuota.mockResolvedValueOnce({
         allowed: false,
         reason: 'monthly_limit_reached',
+        monthly_used: 5,
+        monthly_limit: 5,
       });
-      mockOrchestrator.planStory.mockResolvedValueOnce({ blueprint: { act1: 'intro' } });
+      mockOrchestrator.planStory.mockClear();
 
       const dto = { childId: 'child-1', theme: 'space', selGoal: 'focus', language: 'en' };
-      const result = await service.planStory(mockSuperAdminUser, dto);
-
-      expect(result).toBeDefined();
+      await expect(service.planStory(mockSuperAdminUser, dto)).rejects.toThrow(
+        /Plan limit reached/,
+      );
+      expect(mockOrchestrator.planStory).not.toHaveBeenCalled();
     });
 
     it('4. admin bypass does NOT alter subscription plan', async () => {

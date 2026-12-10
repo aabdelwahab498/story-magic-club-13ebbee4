@@ -43,7 +43,7 @@
 * **Frontend:** React 18, TypeScript, Vite 5, Tailwind CSS 3, shadcn/ui primitives, TanStack Query v5, i18next (6 locales: `en`, `ar`, `de`, `fr`, `it`, `es`).
 * **Backend Core:** NestJS 10, Class-Validator, Zod, Pino JSON Logging, Prometheus Client Metrics, Helmet Security.
 * **AI Service:** FastAPI, Python 3.10+, Pydantic v2, Google Gemini API SDK.
-* **Data & Storage:** Supabase PostgreSQL, Supabase S3 Storage Buckets (`pdf_exports`, `audio`, `illustrations`, `avatars`).
+* **Data & Storage:** Supabase PostgreSQL, Supabase S3 Storage Buckets (`story-pdfs`, `story-exports`, `story-bundles`, `story-audio`, `story-images`, `avatars`; export objects are stored under a `<userId>/` prefix).
 * **Packaging & Tools:** PDF-Lib, JSZip, Workbox Service Worker (PWA), Docker & Docker Compose.
 
 ---

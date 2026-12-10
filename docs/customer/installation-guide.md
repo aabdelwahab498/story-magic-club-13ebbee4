@@ -80,7 +80,9 @@ cp ai-service/.env.example ai-service/.env
 1. Connect to your PostgreSQL database instance or Supabase project.
 2. Run database migration scripts located under `supabase/migrations/` to initialize tables (`profiles`, `children`, `stories`, `ai_story_history`, `story_media`, `character_bibles`, `ai_audit_logs`).
 3. Ensure storage buckets are initialized:
-   - `pdf_exports`
+   - `story-pdfs`
+   - `story-exports`
+   - `story-bundles`
    - `audio`
    - `illustrations`
    - `avatars`

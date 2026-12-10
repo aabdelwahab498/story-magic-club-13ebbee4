@@ -407,4 +407,69 @@ describe('IllustratedStoryExportService', () => {
       expect(res.filename).toBe('story-bundle.zip');
     });
   });
+
+  describe('storage routing (pdf_exports retired)', () => {
+    const canonicalStory = {
+      id: 'story-1',
+      request_id: 'req-1',
+      title: 'Test Story',
+      pages: [{ text: 'Once upon a time' }],
+    };
+    const requestData = { user_id: 'user-1', language: 'en' };
+
+    beforeEach(() => {
+      // Use the real defaults so the default bucket names are what is tested.
+      mockConfigService.get.mockImplementation((_key: string, defaultVal?: string) => defaultVal);
+      mockClient.storage.from().upload.mockClear();
+      mockClient.storage.from.mockClear();
+      mockClient.from.mockImplementation((table: string) => {
+        if (table === 'ai_story_history') return createTableChain(canonicalStory);
+        if (table === 'story_requests') return createTableChain(requestData);
+        return createTableChain(null);
+      });
+    });
+
+    it('uploads TXT exports to story-exports under a <userId>/<storyId>/ prefix', async () => {
+      await service.exportStoryTxt('story-1', 'user-1');
+
+      expect(mockConfigService.get).toHaveBeenCalledWith('EXPORTS_TXT_BUCKET', 'story-exports');
+      expect(mockClient.storage.from).toHaveBeenCalledWith('story-exports');
+      expect(mockClient.storage.from).not.toHaveBeenCalledWith('pdf_exports');
+
+      const upload = mockClient.storage.from().upload;
+      expect(upload).toHaveBeenCalledTimes(1);
+      const uploadedPath: string = upload.mock.calls[0][0];
+      expect(uploadedPath).toMatch(/^user-1\/story-1\/\d+-Test_Story\.txt$/);
+      expect(uploadedPath.split('/')[0]).toBe('user-1');
+    });
+
+    it('uploads ZIP bundles to story-bundles under a <userId>/<storyId>/ prefix', async () => {
+      await service.exportStoryZip('story-1', 'user-1');
+
+      expect(mockConfigService.get).toHaveBeenCalledWith('EXPORTS_BUNDLE_BUCKET', 'story-bundles');
+      expect(mockClient.storage.from).toHaveBeenCalledWith('story-bundles');
+      expect(mockClient.storage.from).not.toHaveBeenCalledWith('pdf_exports');
+
+      const upload = mockClient.storage.from().upload;
+      expect(upload).toHaveBeenCalledTimes(1);
+      const uploadedPath: string = upload.mock.calls[0][0];
+      expect(uploadedPath).toMatch(/^user-1\/story-1\/\d+-bundle\.zip$/);
+      expect(uploadedPath.split('/')[0]).toBe('user-1');
+    });
+
+    it('honours custom EXPORTS_TXT_BUCKET / EXPORTS_BUNDLE_BUCKET overrides', async () => {
+      mockConfigService.get.mockImplementation((key: string, defaultVal?: string) => {
+        if (key === 'EXPORTS_TXT_BUCKET') return 'custom-txt';
+        if (key === 'EXPORTS_BUNDLE_BUCKET') return 'custom-zip';
+        return defaultVal;
+      });
+
+      await service.exportStoryTxt('story-1', 'user-1');
+      await service.exportStoryZip('story-1', 'user-1');
+
+      expect(mockClient.storage.from).toHaveBeenCalledWith('custom-txt');
+      expect(mockClient.storage.from).toHaveBeenCalledWith('custom-zip');
+      expect(mockClient.storage.from).not.toHaveBeenCalledWith('pdf_exports');
+    });
+  });
 });

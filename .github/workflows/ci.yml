@@ -74,6 +74,9 @@ jobs:
     - name: Install dependencies
       run: npm ci
 
+    - name: Reject retired Edge Functions (MEDIA-01)
+      run: node scripts/check-retired-functions.mjs
+
     - name: Run Linter
       run: npm run lint
 

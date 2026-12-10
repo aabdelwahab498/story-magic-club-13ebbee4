@@ -48,12 +48,8 @@ export class StoriesService {
   private isAdminUser(user: UserContext): boolean {
     if (!user) return false;
     const roles = user.roles || (user.role ? [user.role] : []);
-    return (
-      roles.includes(Role.ADMIN) ||
-      roles.includes(Role.SUPER_ADMIN) ||
-      roles.includes('admin' as Role) ||
-      roles.includes('super_admin' as Role)
-    );
+    // SUPER_ADMIN intentionally grants no story ownership/quota bypass.
+    return roles.includes(Role.ADMIN) || roles.includes('admin' as Role);
   }
 
   async createStory(

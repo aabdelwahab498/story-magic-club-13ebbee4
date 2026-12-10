@@ -91,4 +91,19 @@ describe('PdfExportService', () => {
     expect(mockSupabaseClient.storage.from).toHaveBeenCalledWith('custom-pdf-bucket');
     expect(mockSupabaseClient.storage.from).not.toHaveBeenCalledWith('pdf_exports');
   });
+
+  it('should refuse to upload when userId is missing (no unscoped storage path)', async () => {
+    const storageObj = mockSupabaseClient.storage.from('story-pdfs');
+    storageObj.upload.mockClear();
+
+    const pages = [{ pageNumber: 1, text: 'Hello world.' }];
+    await expect(
+      service.exportStoryPdf('story-789', pages, undefined, undefined as any),
+    ).rejects.toThrow('userId is required for the PDF storage path');
+    await expect(service.exportStoryPdf('story-789', pages, undefined, '')).rejects.toThrow(
+      'userId is required for the PDF storage path',
+    );
+
+    expect(storageObj.upload).not.toHaveBeenCalled();
+  });
 });

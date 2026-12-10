@@ -202,7 +202,11 @@ export class PdfExportService {
     // Canonical object path: <userId>/<storyId>/<timestamp>.pdf
     // Ensures folder 1 is auth.uid() so Supabase Storage RLS policy passes:
     // auth.uid()::text = (storage.foldername(name))[1]
-    const folderPath = userId ? `${userId}/${storyId}` : `${storyId}`;
+    // An unprefixed path would bypass that RLS check, so refuse it.
+    if (!userId) {
+      throw new Error('userId is required for the PDF storage path');
+    }
+    const folderPath = `${userId}/${storyId}`;
     const filePath = `${folderPath}/${Date.now()}.pdf`;
 
     const { error: uploadError } = await supabase.storage

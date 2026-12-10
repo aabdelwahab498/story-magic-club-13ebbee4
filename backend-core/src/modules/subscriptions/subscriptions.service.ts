@@ -214,11 +214,9 @@ export class SubscriptionsService {
   ): Promise<StoryQuotaResult> {
     if (userContext) {
       const roles = userContext.roles || (userContext.role ? [userContext.role] : []);
+      // SUPER_ADMIN intentionally grants no unlimited-quota bypass.
       const isAdmin =
-        roles.includes(Role.ADMIN) ||
-        roles.includes(Role.SUPER_ADMIN) ||
-        roles.includes('admin' as Role) ||
-        roles.includes('super_admin' as Role);
+        roles.includes(Role.ADMIN) || roles.includes('admin' as Role);
       if (isAdmin) {
         return {
           allowed: true,

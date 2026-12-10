@@ -23,7 +23,7 @@
 * **Frontend SPA:** React 18, Vite 5, Tailwind CSS 3, shadcn/ui, TanStack Query v5, i18next, PWA precache.
 * **Backend API Gateway:** NestJS 10, Zod / Class-Validator, Pino Logger, Prometheus metrics.
 * **AI Service:** FastAPI, Python 3.11, Pydantic v2, Google Gemini API SDK.
-* **Data & Storage:** Supabase PostgreSQL, Row-Level Security, Supabase S3 Buckets (`pdf_exports`, `audio`, `illustrations`).
+* **Data & Storage:** Supabase PostgreSQL, Row-Level Security, Supabase S3 Buckets (`story-pdfs`, `story-exports`, `story-bundles`, `story-audio`, `story-images`).
 
 ---
 

@@ -206,8 +206,13 @@ export class IllustratedStoryExportService {
     let downloadUrl: string | undefined = undefined;
     try {
         const supabase = this.supabaseService.getUserClient();
-      const bucket = this.configService.get<string>('EXPORTS_BUCKET', 'story-pdfs');
+      // TXT exports live in `story-exports` (never `pdf_exports`), under a
+      // `<userId>/` prefix so storage RLS (foldername[1] = auth.uid()) applies.
+      const bucket = this.configService.get<string>('EXPORTS_TXT_BUCKET', 'story-exports');
       const ownerId = data.userId || userId;
+      if (!ownerId) {
+        throw new Error('owner userId is required for the export storage path');
+      }
       const filePath = `${ownerId}/${storyId}/${Date.now()}-${safeTitle}.txt`;
       const { error: uploadErr } = await supabase.storage
         .from(bucket)
@@ -455,8 +460,13 @@ export class IllustratedStoryExportService {
       const zipBuffer = await zip.generateAsync({ type: 'nodebuffer' });
 
         const supabase = this.supabaseService.getUserClient();
-      const bucket = this.configService.get<string>('EXPORTS_BUCKET', 'story-pdfs');
+      // ZIP bundles live in `story-bundles` (never `pdf_exports`), under a
+      // `<userId>/` prefix so storage RLS (foldername[1] = auth.uid()) applies.
+      const bucket = this.configService.get<string>('EXPORTS_BUNDLE_BUCKET', 'story-bundles');
       const ownerId = data.userId || userId;
+      if (!ownerId) {
+        throw new InternalServerErrorException('Failed to upload ZIP export');
+      }
       const filePath = `${ownerId}/${storyId}/${Date.now()}-bundle.zip`;
       const { error: uploadErr } = await supabase.storage
         .from(bucket)
