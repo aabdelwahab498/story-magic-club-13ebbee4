@@ -84,7 +84,8 @@ export const ALLOWED_BATCH_FORMATS: ReadonlySet<string> = new Set([
   "epub",
 ]);
 
-export const SIGNED_BUNDLE_URL_TTL_SECONDS = 3600;
+export { SIGNED_BUNDLE_URL_TTL_SECONDS } from "../_shared/bundleTtl.ts";
+import { SIGNED_BUNDLE_URL_TTL_SECONDS } from "../_shared/bundleTtl.ts";
 export const MAX_BATCH_PAYLOAD_BYTES = 16_384; // 16 KiB
 export const MAX_BATCH_STORIES = 100;
 export const MAX_BATCH_STORY_PAGES = 30;

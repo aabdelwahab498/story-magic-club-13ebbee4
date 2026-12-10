@@ -1,12 +1,15 @@
-// refresh-bundle-url — Mint a fresh 1-hour signed URL for an existing batch ZIP
-// without rebuilding the bundle. Verifies the requester owns the job.
+// refresh-bundle-url — Mint a fresh short-lived (10 min) signed URL for an
+// existing batch ZIP without rebuilding the bundle. Verifies the requester
+// owns the job and still has the paid feature, so access ends within 10
+// minutes of a subscription expiring.
 
 import { buildCorsHeaders, handlePreflight } from "../_shared/cors.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { ownsBundlePath } from "../_shared/securityRules.ts";
+import { SIGNED_BUNDLE_URL_TTL_SECONDS } from "../_shared/bundleTtl.ts";
 
-const SIGNED_URL_TTL = 3600;
+const SIGNED_URL_TTL = SIGNED_BUNDLE_URL_TTL_SECONDS;
 
 serve(async (req) => {
   const corsHeaders = buildCorsHeaders(req);
