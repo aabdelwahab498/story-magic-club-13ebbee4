@@ -79,6 +79,10 @@ const PROVIDER_INFO: Record<Provider, { name: string; helpKey: string; helpDefau
   },
 };
 
+// "custom" stays in PROVIDER_INFO only so legacy rows still render; new keys
+// cannot point at arbitrary URLs (Lovable scan warning: BYOK arbitrary sites).
+const SELECTABLE_PROVIDERS = (Object.keys(PROVIDER_INFO) as Provider[]).filter((p) => p !== "custom");
+
 const ApiKeys = () => {
   const { t } = useTranslation();
   const { user } = useAuth();
@@ -90,7 +94,6 @@ const ApiKeys = () => {
   const [provider, setProvider] = useState<Provider>("openai");
   const [apiKey, setApiKey] = useState("");
   const [label, setLabel] = useState("");
-  const [baseUrl, setBaseUrl] = useState("");
   const [textModel, setTextModel] = useState("");
   const [imageModel, setImageModel] = useState("");
   const [capText, setCapText] = useState(true);
@@ -122,7 +125,6 @@ const ApiKeys = () => {
     setProvider("openai");
     setApiKey("");
     setLabel("");
-    setBaseUrl("");
     setTextModel("");
     setImageModel("");
     setCapText(true);
@@ -143,17 +145,14 @@ const ApiKeys = () => {
       toast({ title: t("page_api_keys.pick_at_least_one_capability", "Pick at least one capability"), variant: "destructive" });
       return;
     }
-    if (provider === "custom" && !baseUrl.trim()) {
-      toast({ title: t("page_api_keys.base_url_is_required", "Base URL is required"), variant: "destructive" });
-      return;
-    }
     setSaving(true);
     const { error } = await supabase.from("user_api_keys").insert({
       user_id: user.id,
       provider,
       label: label.trim() || null,
       api_key: apiKey.trim(),
-      base_url: baseUrl.trim() || null,
+      // Keys always go to the provider's official endpoint (no custom URLs).
+      base_url: null,
       text_model: textModel.trim() || info.defaults.text || null,
       image_model: imageModel.trim() || info.defaults.image || null,
       capabilities: caps,
@@ -278,7 +277,7 @@ const ApiKeys = () => {
               <Select value={provider} onValueChange={(v) => setProvider(v as Provider)}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  {(Object.keys(PROVIDER_INFO) as Provider[]).map((p) => (
+                  {SELECTABLE_PROVIDERS.map((p) => (
                     <SelectItem key={p} value={p}>{PROVIDER_INFO[p].name}</SelectItem>
                   ))}
                 </SelectContent>
@@ -295,13 +294,6 @@ const ApiKeys = () => {
             <Label>{t("page_api_keys.api_key", "API Key")}</Label>
             <Input type="password" value={apiKey} onChange={(e) => setApiKey(e.target.value)} placeholder="sk-..." autoComplete="off" />
           </div>
-
-          {provider === "custom" && (
-            <div>
-              <Label>Base URL</Label>
-              <Input value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} placeholder="https://api.example.com/v1/chat/completions" />
-            </div>
-          )}
 
           <div className="grid md:grid-cols-2 gap-3">
             {info.supports.includes("text") && (

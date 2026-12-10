@@ -6,30 +6,17 @@
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { decryptApiKey } from "./byokCrypto.ts";
+import { providersFromRow, type UserImageKey, type UserProvider } from "./userKeyProviders.ts";
+
+export type { UserImageKey, UserProvider } from "./userKeyProviders.ts";
 
 // Only these tiers may use a personal API key in the generation pipeline.
 const BYOK_ELIGIBLE_TIERS = new Set(["pro_creator", "elite_publisher"]);
-
-export interface UserProvider {
-  source: "user";
-  name: string;        // e.g. "user:openai:abc1"
-  url: string;
-  key: string;
-  models: string[];
-  extraHeaders?: Record<string, string>;
-}
 
 export interface UserAIContext {
   userId: string;
   textProviders: UserProvider[];
   imageKeys: UserImageKey[];
-}
-
-export interface UserImageKey {
-  provider: "openai" | "google" | "stability" | "replicate" | "custom";
-  apiKey: string;
-  model?: string;
-  baseUrl?: string;
 }
 
 export const userAIStorage = new AsyncLocalStorage<UserAIContext>();
@@ -50,26 +37,6 @@ interface KeyRow {
   enabled: boolean;
   label: string | null;
 }
-
-const TEXT_DEFAULTS: Record<string, { url: string; model: string; headers?: Record<string, string> }> = {
-  openai: { url: "https://api.openai.com/v1/chat/completions", model: "gpt-4o-mini" },
-  openrouter: {
-    url: "https://openrouter.ai/api/v1/chat/completions",
-    model: "openai/gpt-4o-mini",
-    headers: { "HTTP-Referer": "https://lovable.dev", "X-Title": "Starry Tales" },
-  },
-  google: {
-    // Google's OpenAI-compatible endpoint
-    url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
-    model: "gemini-2.5-flash",
-  },
-  anthropic: {
-    // We expose anthropic via openai-compatible proxy? Not officially supported here, but
-    // many users route anthropic through OpenRouter. Keep entry for completeness.
-    url: "https://api.anthropic.com/v1/chat/completions",
-    model: "claude-3-5-sonnet-latest",
-  },
-};
 
 async function userIsByokEligible(
   admin: SupabaseClient<any, "public", any>,
@@ -136,45 +103,12 @@ export async function loadUserAIContext(userId: string): Promise<UserAIContext> 
     const imageKeys: UserImageKey[] = [];
 
     for (const row of rows) {
-      const caps = row.capabilities ?? ["text", "image"];
-      const label = row.label ? row.label.replace(/[^a-z0-9_-]/gi, "").slice(0, 12) : "";
       const plain = await resolvePlaintextKey(row);
       if (!plain) continue;
-
-      // text
-      if (caps.includes("text")) {
-        const def = TEXT_DEFAULTS[row.provider];
-        if (def) {
-          textProviders.push({
-            source: "user",
-            name: `user:${row.provider}${label ? `:${label}` : ""}`,
-            url: row.base_url || def.url,
-            key: plain,
-            models: [row.text_model || def.model],
-            extraHeaders: def.headers,
-          });
-        } else if (row.provider === "custom" && row.base_url && row.text_model) {
-          textProviders.push({
-            source: "user",
-            name: `user:custom${label ? `:${label}` : ""}`,
-            url: row.base_url,
-            key: plain,
-            models: [row.text_model],
-          });
-        }
-      }
-
-      // image
-      if (caps.includes("image")) {
-        if (row.provider === "openai" || row.provider === "google" || row.provider === "stability" || row.provider === "replicate" || row.provider === "custom") {
-          imageKeys.push({
-            provider: row.provider,
-            apiKey: plain,
-            model: row.image_model ?? undefined,
-            baseUrl: row.base_url ?? undefined,
-          });
-        }
-      }
+      // Official endpoints only; row.base_url is ignored (see userKeyProviders.ts).
+      const { text, image } = providersFromRow(row, plain);
+      if (text) textProviders.push(text);
+      if (image) imageKeys.push(image);
     }
 
     return { userId, textProviders, imageKeys };
