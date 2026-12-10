@@ -23,7 +23,9 @@ jobs:
     - name: Run Edge Function tests
       # Tests stub Deno.serve, Deno.env and fetch; remote esm.sh modules are
       # downloaded at load time. --no-check keeps the run about behaviour.
-      run: deno test --no-check --allow-env --allow-read --allow-net supabase/functions
+      # --node-modules-dir=none resolves bare npm imports (e.g.
+      # @supabase/supabase-js) from Deno's cache, since CI has no node_modules.
+      run: deno test --no-check --node-modules-dir=none --allow-env --allow-read --allow-net supabase/functions
 
 
   edge-function-source-policy:
