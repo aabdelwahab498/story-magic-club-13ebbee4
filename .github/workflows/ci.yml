@@ -2,11 +2,30 @@ name: Najmah AI Platform CI
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "integration/**" ]
   pull_request:
     branches: [ "main" ]
+  workflow_dispatch:
 
 jobs:
+  edge-functions-deno:
+    name: Edge Functions (Deno tests)
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Deno
+      uses: denoland/setup-deno@v2
+      with:
+        deno-version: v2.x
+
+    - name: Run Edge Function tests
+      # Tests stub Deno.serve, Deno.env and fetch; remote esm.sh modules are
+      # downloaded at load time. --no-check keeps the run about behaviour.
+      run: deno test --no-check --allow-env --allow-read --allow-net supabase/functions
+
+
   edge-function-source-policy:
     name: Retired Edge Function Source Policy
     runs-on: ubuntu-latest
