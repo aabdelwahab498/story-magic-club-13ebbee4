@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Sparkles, Send, X, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { env } from '@/lib/env';
+import { supabase } from "@/integrations/supabase/client";
 
 type Msg = { role: "user" | "assistant"; content: string };
 
@@ -62,9 +63,26 @@ const AiAssistantButton = () => {
     }
   }, [messages, loading]);
 
+  const promptSignIn = () => {
+    toast.error(t("paywall.sign_in_required"), {
+      action: {
+        label: t("paywall.sign_in_cta"),
+        onClick: () => window.location.assign("/auth"),
+      },
+    });
+  };
+
   const send = async (text: string) => {
     const trimmed = text.trim();
     if (!trimmed || loading) return;
+
+    // The assistant is for signed-in users only: send the user's session
+    // token, never the public anon key.
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session?.access_token) {
+      promptSignIn();
+      return;
+    }
 
     const userMsg: Msg = { role: "user", content: trimmed };
     const next = [...messages, userMsg];
@@ -77,11 +95,17 @@ const AiAssistantButton = () => {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${env.supabaseKey}`,
+          apikey: env.supabaseKey,
+          Authorization: `Bearer ${session.access_token}`,
         },
         body: JSON.stringify({ messages: next, language: lang }),
       });
 
+      if (resp.status === 401) {
+        promptSignIn();
+        setLoading(false);
+        return;
+      }
       if (resp.status === 429) {
         const ra = Number(resp.headers.get("retry-after") || 0);
         toast.error(

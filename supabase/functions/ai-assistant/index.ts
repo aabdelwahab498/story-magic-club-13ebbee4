@@ -1,7 +1,11 @@
+// AI Assistant edge function — kid-friendly helper for SIGNED-IN users only.
+// Auth, rate limits and moderation live in ./handler.ts (tested); this file
+// wires the real dependencies and streams the Gemini reply.
 import { buildCorsHeaders, handlePreflight } from "../_shared/cors.ts";
-import { AccessDenied, conversationMessages } from "../_shared/securityRules.ts";
-// AI Assistant edge function — kid-friendly bedtime helper
-// Streams responses via Lovable AI Gateway (no API key required from user).
+import { checkGlobalBudget, checkRateLimits, envLimit } from "../_shared/rateLimit.ts";
+import { moderateText, moderationRejectedResponse } from "../_shared/moderation.ts";
+import { createClient } from "npm:@supabase/supabase-js@2";
+import { handleAssistant } from "./handler.ts";
 
 const BASE_SYSTEM_PROMPT = `You are "Najma" — a friendly, magical AI assistant for the Najmah children's storytelling website.
 
@@ -23,6 +27,12 @@ Rules:
 - Never share inappropriate content. Stay wholesome and safe.
 - If you don't know something, say so kindly and suggest where they might find it on the site.`;
 
+function admin() {
+  return createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+    auth: { persistSession: false },
+  });
+}
+
 async function buildProductsContext(): Promise<string> {
   try {
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
@@ -35,12 +45,14 @@ async function buildProductsContext(): Promise<string> {
     if (!res.ok) return "";
     const products = await res.json();
     if (!Array.isArray(products) || products.length === 0) return "";
+    // deno-lint-ignore no-explicit-any
     const lines = products.map((p: any) => {
       const name = p.name?.ar || p.name?.en || "Untitled";
       const nameEn = p.name?.en || "";
       const descAr = p.description?.ar || "";
       const descEn = p.description?.en || "";
       const files = Array.isArray(p.gallery)
+        // deno-lint-ignore no-explicit-any
         ? p.gallery.map((g: any) => `  • ${g.label_ar || g.label_en || g.url}`).join("\n")
         : "";
       return `- ${name}${nameEn ? ` / ${nameEn}` : ""}
@@ -57,166 +69,92 @@ async function buildProductsContext(): Promise<string> {
   }
 }
 
+const LANG_NAMES: Record<string, string> = {
+  ar: "Arabic", en: "English", fr: "French", es: "Spanish", de: "German", it: "Italian",
+};
+const GEMINI_MODELS = ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
+const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
+
+async function callModel(
+  messages: Array<{ role: string; content: string }>,
+  language: string,
+  corsHeaders: Record<string, string>,
+): Promise<Response> {
+  const jsonErr = (body: unknown, status: number) =>
+    new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+
+  const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY");
+  if (!GEMINI_API_KEY) {
+    console.error("[ai-assistant] CRITICAL: GEMINI_API_KEY is not configured.");
+    return jsonErr({ error: "ai_config_missing" }, 500);
+  }
+  const langInstruction = language && LANG_NAMES[language]
+    ? `\n\nIMPORTANT: The user has selected ${LANG_NAMES[language]} as the reply language. Always respond in ${LANG_NAMES[language]} regardless of the language the user types in.`
+    : "";
+  const systemContent = BASE_SYSTEM_PROMPT + langInstruction + (await buildProductsContext());
+
+  let lastStatus = 500;
+  for (const model of GEMINI_MODELS) {
+    let r: Response;
+    try {
+      r = await fetch(GEMINI_URL, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${GEMINI_API_KEY}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ model, messages: [{ role: "system", content: systemContent }, ...messages], stream: true }),
+      });
+    } catch (netErr) {
+      lastStatus = 503;
+      console.error(`[ai-assistant] network error for ${model}:`, netErr instanceof Error ? netErr.message : netErr);
+      continue;
+    }
+    if (r.ok) {
+      return new Response(r.body, { headers: { ...corsHeaders, "Content-Type": "text/event-stream" } });
+    }
+    lastStatus = r.status;
+    const txt = await r.text().catch(() => "");
+    console.error(`[ai-assistant] Gemini ${model} -> ${r.status}: ${txt.slice(0, 300)}`);
+    if (![429, 404, 500, 502, 503, 504].includes(r.status)) break;
+  }
+  if (lastStatus === 429) return jsonErr({ error: "Rate limits exceeded, please try again later." }, 429);
+  if (lastStatus === 402) return jsonErr({ error: "AI credits exhausted. Please add funds to continue." }, 402);
+  return jsonErr({ error: "AI gateway error" }, 502);
+}
+
 Deno.serve(async (req: Request) => {
   const corsHeaders = buildCorsHeaders(req);
   const pre = handlePreflight(req);
   if (pre) return pre;
-  // Body size guard (~32KB)
-  const cl = Number(req.headers.get("content-length") || "0");
-  if (cl > 32_768) {
-    return new Response(JSON.stringify({ error: "payload_too_large" }), {
-      status: 413, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
-  }
-
-  // Rate limit (per user when signed in, per IP otherwise)
-  try {
-    const { identifierFromRequest, checkRateLimits, rateLimitResponse } = await import("../_shared/rateLimit.ts");
-    const ident = await identifierFromRequest(req);
-    const rl = await checkRateLimits(ident, "ai-assistant", [
-      { windowSec: 60, max: 10 },
-      { windowSec: 3600, max: 60 },
-    ]);
-    if (!rl.allowed) return rateLimitResponse(rl, corsHeaders);
-  } catch (e) {
-    console.error("ai-assistant rate-limit check failed (allowing through):", e);
-  }
 
   try {
-    const raw = await req.json().catch(() => ({}));
-    const language = typeof raw.language === "string" ? raw.language.slice(0, 5) : "";
-    const messagesIn = Array.isArray(raw.messages) ? raw.messages : null;
-    if (!messagesIn || messagesIn.length === 0 || messagesIn.length > 30) {
-      return new Response(JSON.stringify({ error: "invalid_messages" }), {
-        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-    const messages = conversationMessages(messagesIn);
-    if (messages.length === 0) {
-      return new Response(JSON.stringify({ error: "empty_messages" }), {
-        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    // Lovable AI moderation on the latest user message
-    try {
-      const { moderateText, moderationRejectedResponse, ModerationGatewayError } = await import("../_shared/moderation.ts");
-      const lastUser = [...messages].reverse().find((m) => m.role === "user");
-      if (lastUser?.content) {
-        try {
-          const verdict = await moderateText(lastUser.content, { language });
-          if (!verdict.allowed || verdict.severity === "high" || verdict.severity === "critical") {
-            console.warn("[ai-assistant] moderation rejected", { severity: verdict.severity, categories: verdict.categories });
-            return moderationRejectedResponse(verdict, corsHeaders);
-          }
-        } catch (e) {
-          if (e instanceof ModerationGatewayError) {
-            return new Response(JSON.stringify({ error: "moderation_unavailable" }), {
-              status: e.status, headers: { ...corsHeaders, "Content-Type": "application/json" },
-            });
-          }
+    return await handleAssistant(req, {
+      corsHeaders,
+      anonKey: Deno.env.get("SUPABASE_ANON_KEY") ?? "",
+      verifyUser: async (token) => {
+        const { data, error } = await admin().auth.getUser(token);
+        if (error || !data?.user) return null;
+        return { id: data.user.id };
+      },
+      checkUserLimit: (userId) =>
+        checkRateLimits(`u:${userId}`, "ai-assistant", [
+          { windowSec: 60, max: 10 },
+          { windowSec: 3600, max: 60 },
+        ]),
+      checkGlobalLimit: () =>
+        checkGlobalBudget("ai-assistant", envLimit("AI_ASSISTANT_DAILY_GLOBAL_LIMIT", 3000)),
+      moderate: async (text, language) => {
+        const verdict = await moderateText(text, { language });
+        if (!verdict.allowed || verdict.severity === "high" || verdict.severity === "critical") {
+          console.warn("[ai-assistant] moderation rejected", { severity: verdict.severity, categories: verdict.categories });
+          return moderationRejectedResponse(verdict, corsHeaders);
         }
-      }
-    } catch (e) {
-      console.error("ai-assistant moderation import failed (allowing through):", e);
-    }
-
-    const LANG_NAMES: Record<string, string> = {
-      ar: "Arabic", en: "English", fr: "French", es: "Spanish", de: "German", it: "Italian",
-    };
-    const langInstruction = language && LANG_NAMES[language]
-      ? `\n\nIMPORTANT: The user has selected ${LANG_NAMES[language]} as the reply language. Always respond in ${LANG_NAMES[language]} regardless of the language the user types in.`
-      : "";
-    const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY");
-    if (!GEMINI_API_KEY) {
-      console.error("[ai-assistant] CRITICAL: GEMINI_API_KEY is not configured.");
-      return new Response(
-        JSON.stringify({ error: "ai_config_missing", detail: "GEMINI_API_KEY is not configured on the server" }),
-        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
-      );
-    }
-
-    // Gemini primary → 1.5-flash fallback (via Google's OpenAI-compatible endpoint).
-    const GEMINI_MODELS = ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
-    const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
-
-    const systemContent = BASE_SYSTEM_PROMPT + langInstruction + (await buildProductsContext());
-    let response: Response | null = null;
-    let lastStatus = 500;
-    let lastTxt = "";
-    console.log(`[ai-assistant] starting AI call, ${GEMINI_MODELS.length} models in fallback chain`);
-    for (const model of GEMINI_MODELS) {
-      console.log(`[ai-assistant] trying model: ${model}`);
-      let r: Response;
-      try {
-        r = await fetch(GEMINI_URL, {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${GEMINI_API_KEY}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            model,
-            messages: [{ role: "system", content: systemContent }, ...messages],
-            stream: true,
-          }),
-        });
-      } catch (netErr) {
-        lastStatus = 503;
-        lastTxt = netErr instanceof Error ? netErr.message : "network error";
-        console.error(`[ai-assistant] network error for ${model}: ${lastTxt}`);
-        continue;
-      }
-      if (r.ok) {
-        console.log(`[ai-assistant] SUCCESS with model: ${model}`);
-        response = r;
-        break;
-      }
-      lastStatus = r.status;
-      lastTxt = await r.text().catch(() => "");
-      console.error(`[ai-assistant] Gemini ${model} -> ${r.status}: ${lastTxt.slice(0, 300)}`);
-      if (r.status === 401 || r.status === 403) {
-        console.error(`[ai-assistant] CRITICAL: Google rejected the API key (${r.status}). Check GEMINI_API_KEY validity.`);
-        break;
-      }
-      if (![429, 404, 500, 502, 503, 504].includes(r.status)) break;
-    }
-    if (!response) {
-      console.error(`[ai-assistant] All ${GEMINI_MODELS.length} models failed. lastStatus=${lastStatus} lastTxt=${lastTxt.slice(0, 200)}`);
-    }
-
-    if (!response) {
-      if (lastStatus === 429) {
-        return new Response(
-          JSON.stringify({ error: "Rate limits exceeded, please try again later." }),
-          { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } },
-        );
-      }
-      if (lastStatus === 402) {
-        return new Response(
-          JSON.stringify({ error: "AI credits exhausted. Please add funds to continue." }),
-          { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } },
-        );
-      }
-      return new Response(JSON.stringify({ error: "AI gateway error", detail: lastTxt.slice(0, 200) }), {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    return new Response(response.body, {
-      headers: { ...corsHeaders, "Content-Type": "text/event-stream" },
+        return null;
+      },
+      callModel: (messages, language) => callModel(messages, language, corsHeaders),
     });
   } catch (e) {
-    if (e instanceof AccessDenied) {
-      return new Response(JSON.stringify({ error: e.code }), {
-        status: e.status, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
     console.error("ai-assistant error:", e);
-    return new Response(
-      JSON.stringify({ error: e instanceof Error ? e.message : "Unknown error" }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
-    );
+    return new Response(JSON.stringify({ error: "internal_error" }), {
+      status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
   }
 });
