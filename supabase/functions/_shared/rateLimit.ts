@@ -24,7 +24,48 @@ export interface RateLimitResult {
   allowed: boolean;
   retryAfter: number; // seconds
   remaining: number;
-  reason?: "blocked" | "rate_limited";
+  /** "unavailable": the limiter could not read its tables (fails closed). */
+  reason?: "blocked" | "rate_limited" | "unavailable";
+}
+
+const IPV4_RE = /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
+const IPV6_RE = /^[0-9a-f:.]{2,45}$/i;
+
+function validIp(raw: string | null | undefined): string | null {
+  const v = (raw ?? "").trim().replace(/^\[|\]$/g, "");
+  if (!v) return null;
+  if (IPV4_RE.test(v)) return v;
+  if (v.includes(":") && IPV6_RE.test(v)) return v.toLowerCase();
+  return null;
+}
+
+/**
+ * Client IP for rate limiting. Never trusts the client-controlled LEFTMOST
+ * X-Forwarded-For hop (a caller can put any value there to get a fresh
+ * bucket per request). Order: single-valued `cf-connecting-ip` (set by the
+ * edge, overwrites client input), then the RIGHTMOST X-Forwarded-For hop
+ * (appended by the platform proxy), then `x-real-ip`, else "unknown".
+ * Because the platform's exact header chain cannot be verified here, every
+ * anonymous endpoint also enforces a global budget (see checkGlobalBudget).
+ */
+export function clientIpFromRequest(req: Request): string {
+  const cf = req.headers.get("cf-connecting-ip");
+  if (cf && !cf.includes(",")) {
+    const ip = validIp(cf);
+    if (ip) return ip;
+  }
+  const xff = req.headers.get("x-forwarded-for");
+  if (xff) {
+    const hops = xff.split(",").map((h) => h.trim()).filter(Boolean);
+    const ip = validIp(hops[hops.length - 1]);
+    if (ip) return ip;
+  }
+  const real = req.headers.get("x-real-ip");
+  if (real && !real.includes(",")) {
+    const ip = validIp(real);
+    if (ip) return ip;
+  }
+  return "unknown";
 }
 
 /** Build a stable identifier from the incoming request. Prefers user id, falls back to IP. */
@@ -36,9 +77,27 @@ export async function identifierFromRequest(req: Request): Promise<string> {
       if (data?.user?.id) return `u:${data.user.id}`;
     } catch { /* ignore */ }
   }
-  const xf = req.headers.get("x-forwarded-for") ?? req.headers.get("cf-connecting-ip") ?? "";
-  const ip = xf.split(",")[0]?.trim() || "unknown";
-  return `ip:${ip}`;
+  return `ip:${clientIpFromRequest(req)}`;
+}
+
+/**
+ * Site-wide daily budget for an endpoint, independent of who is calling.
+ * Bounds total cost even if per-IP identification is imperfect.
+ */
+export async function checkGlobalBudget(
+  endpoint: string,
+  maxPerDay: number,
+): Promise<RateLimitResult> {
+  return await checkRateLimit("global", `${endpoint}:global`, {
+    windowSec: 86400,
+    max: maxPerDay,
+  });
+}
+
+/** Reads a positive integer from the environment, falling back to `fallback`. */
+export function envLimit(name: string, fallback: number): number {
+  const n = Number(Deno.env.get(name) ?? "");
+  return Number.isInteger(n) && n > 0 ? n : fallback;
 }
 
 /**
@@ -54,8 +113,12 @@ export async function checkRateLimit(
   const sb = admin();
   const now = Date.now();
 
+  const unavailable: RateLimitResult = {
+    allowed: false, retryAfter: 30, remaining: 0, reason: "unavailable",
+  };
+
   // 1. Active block?
-  const { data: blocks } = await sb
+  const { data: blocks, error: blocksError } = await sb
     .from("rate_limit_blocks")
     .select("blocked_until")
     .eq("identifier", identifier)
@@ -63,6 +126,8 @@ export async function checkRateLimit(
     .gt("blocked_until", new Date(now).toISOString())
     .order("blocked_until", { ascending: false })
     .limit(1);
+  // Fail closed: a limiter that cannot read its tables must not let traffic through.
+  if (blocksError) return unavailable;
   if (blocks && blocks.length > 0) {
     const until = new Date(blocks[0].blocked_until).getTime();
     return { allowed: false, retryAfter: Math.max(1, Math.ceil((until - now) / 1000)), remaining: 0, reason: "blocked" };
@@ -70,14 +135,15 @@ export async function checkRateLimit(
 
   // 2. Count events in window
   const windowStart = new Date(now - rule.windowSec * 1000).toISOString();
-  const { count } = await sb
+  const { count, error: countError } = await sb
     .from("rate_limit_events")
     .select("id", { count: "exact", head: true })
     .eq("identifier", identifier)
     .eq("endpoint", endpoint)
     .gte("created_at", windowStart);
+  if (countError || count === null || count === undefined) return unavailable;
 
-  const used = count ?? 0;
+  const used = count;
   if (used >= rule.max) {
     if (rule.blockSec && rule.blockSec > 0) {
       await sb.from("rate_limit_blocks").insert({
@@ -124,7 +190,7 @@ export function rateLimitResponse(
       retry_after: result.retryAfter,
     }),
     {
-      status: 429,
+      status: result.reason === "unavailable" ? 503 : 429,
       headers: {
         ...corsHeaders,
         "Content-Type": "application/json",

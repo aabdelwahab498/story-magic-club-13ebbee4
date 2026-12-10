@@ -36,21 +36,15 @@ const Contact = () => {
     }
     setSending(true);
     try {
-      const { data: sess } = await supabase.auth.getUser();
-      const { error } = await supabase.from("contact_messages").insert([
-        {
-          name: result.data.name,
-          email: result.data.email,
-          subject: result.data.subject,
-          message: result.data.message,
-          language: i18n.language,
-          user_id: sess.user?.id ?? null,
-        },
-      ]);
-      if (error) throw error;
-      supabase.functions
-        .invoke("send-contact-email", { body: { ...result.data, language: i18n.language } })
-        .catch(() => {});
+      // The Edge Function is the only way to store a contact message: it
+      // validates, rate limits and moderates before saving (direct table
+      // inserts are revoked for clients).
+      const { data, error } = await supabase.functions.invoke("send-contact-email", {
+        body: { ...result.data, language: (i18n.language || "en").slice(0, 5) },
+      });
+      if (error || !(data as { ok?: boolean } | null)?.ok) {
+        throw error ?? new Error("contact_send_failed");
+      }
       setForm({ name: "", email: "", subject: "", message: "" });
       toast({ title: t("contact.sent_title"), description: t("contact.sent_desc") });
     } catch (err) {
