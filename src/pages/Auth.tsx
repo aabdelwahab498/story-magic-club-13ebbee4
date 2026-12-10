@@ -2,9 +2,9 @@ import { useEffect, useState, useCallback } from "react";
 import { useNavigate, Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Loader2, Shield, User as UserIcon, KeyRound } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { authApi } from "@/api/auth.api";
+import { requestWelcomeEmailOnce } from "@/lib/welcomeEmail";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -38,6 +38,9 @@ const Auth = () => {
 
   useEffect(() => {
     if (authLoading || !session?.user?.id) return;
+    if (session.user.email_confirmed_at) {
+      requestWelcomeEmailOnce(session.user.id, localStorage.getItem("starry-tales-language") || "en");
+    }
     const goStaff = roles.some(
       (r: any) => r === "admin" || r === "editor"
     );
@@ -109,16 +112,8 @@ const Auth = () => {
       toast.error(error.message || t("auth.error_signup", "Failed to sign up"), { duration: 7000 });
       return;
     }
-    // Fire-and-forget welcome email; never block signup.
-    supabase.functions
-      .invoke("send-welcome-email", {
-        body: {
-          email,
-          name: displayName,
-          language: localStorage.getItem("starry-tales-language") || "en",
-        },
-      })
-      .catch(() => { /* logged server-side */ });
+    // The welcome email is sent after the first sign-in (see the effect
+    // above), to the user's own confirmed address only.
     setSignupSuccess(email);
     toast.success(
       t("auth.check_email", "Check your inbox to confirm your email ✉️"),
