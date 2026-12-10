@@ -17,6 +17,8 @@ import {
   type TrialStoryResponse,
 } from "@/lib/trialStoryApi";
 
+/** Matches GUEST_PROMPT_MAX in supabase/functions/trial-story/policy.ts. */
+const TRIAL_DETAILS_MAX = 600;
 
 interface Props {
   open: boolean;
@@ -223,22 +225,22 @@ export default function FreeTrialDialog({ open, onOpenChange }: Props) {
               </div>
               <div>
                 <Label htmlFor="trial-details">
-                  {t("trial.details_label", "Story details (optional, up to ~1000 words)")}
+                  {t("trial.details_label_short", "Story details (optional, short)")}
                 </Label>
                 <Textarea
                   id="trial-details"
                   value={customPrompt}
-                  onChange={(e) => setCustomPrompt(e.target.value.slice(0, 8000))}
+                  onChange={(e) => setCustomPrompt(e.target.value.slice(0, TRIAL_DETAILS_MAX))}
                   placeholder={t(
                     "trial.details_placeholder",
                     "Describe the plot, characters, setting, and the lesson you want — the story will follow this exactly.",
                   )}
                   rows={6}
-                  maxLength={8000}
+                  maxLength={TRIAL_DETAILS_MAX}
                   className="min-h-[140px]"
                 />
                 <p className="text-xs text-muted-foreground mt-1 text-end">
-                  {customPrompt.length} / 8000
+                  {customPrompt.length} / {TRIAL_DETAILS_MAX}
                 </p>
               </div>
               <Button onClick={submit} size="lg" className="w-full text-base">

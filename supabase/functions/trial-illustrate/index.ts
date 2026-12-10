@@ -9,7 +9,7 @@
 import { buildCorsHeaders, handlePreflight } from "../_shared/cors.ts";
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { checkRateLimits, rateLimitResponse } from "../_shared/rateLimit.ts";
+import { checkRateLimits, clientIpFromRequest, rateLimitResponse } from "../_shared/rateLimit.ts";
 
 const POLLINATIONS_BASE = "https://image.pollinations.ai/prompt";
 const PER_IMAGE_TIMEOUT_MS = 25_000;
@@ -33,11 +33,6 @@ function json(obj: unknown, status: number, corsHeaders: Record<string, string>)
     status,
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
-}
-
-function clientIp(req: Request): string {
-  const fwd = req.headers.get("x-forwarded-for") ?? "";
-  return fwd.split(",")[0].trim() || req.headers.get("x-real-ip") || "unknown";
 }
 
 function stableSeed(input: string): number {
@@ -102,7 +97,8 @@ serve(async (req) => {
   const cl = Number(req.headers.get("content-length") || "0");
   if (cl > 32_768) return json({ error: "payload_too_large" }, 413, corsHeaders);
 
-  const ip = clientIp(req);
+  // Never the spoofable leftmost X-Forwarded-For hop (see _shared/rateLimit.ts).
+  const ip = clientIpFromRequest(req);
   // Soft rate-limit — abuse only (image gen is heavier)
   const rl = await checkRateLimits(`ip:${ip}`, "trial-illustrate", [
     { windowSec: 60,    max: 3,  blockSec: 120  },
