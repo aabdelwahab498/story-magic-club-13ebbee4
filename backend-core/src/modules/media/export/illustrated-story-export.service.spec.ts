@@ -408,6 +408,36 @@ describe('IllustratedStoryExportService', () => {
     });
   });
 
+  describe('ZIP export SSRF guard', () => {
+    it('never fetches owner-controlled internal URLs (audio_url / metadata IP)', async () => {
+      const story = {
+        id: 'story-1',
+        user_id: 'user-1',
+        title: 'Test Story',
+        pages: [{ text: 'Once upon a time' }],
+        audio_url: 'http://169.254.169.254/latest/meta-data/iam/security-credentials/',
+      };
+      mockConfigService.get.mockImplementation((key: string, defaultVal?: string) =>
+        key === 'SUPABASE_URL' ? 'https://abc123.supabase.co' : defaultVal,
+      );
+      mockClient.from.mockImplementation((table: string) => {
+        if (table === 'ai_story_history') return createTableChain(story);
+        return createTableChain(null);
+      });
+      const fetchSpy = jest.spyOn(globalThis, 'fetch');
+
+      const res = await service.exportStoryZip('story-1', 'user-1');
+
+      expect(res.status).toBe('COMPLETED');
+      const fetchedUrls = fetchSpy.mock.calls.map((c) => String(c[0]));
+      expect(fetchedUrls.some((u) => u.includes('169.254.169.254'))).toBe(false);
+      // The PDF link returned by the (mocked) PDF service is plain http, so it
+      // is refused as well instead of being downloaded into the bundle.
+      expect(fetchedUrls).not.toContain('http://test.com/story.pdf');
+      fetchSpy.mockRestore();
+    });
+  });
+
   describe('storage routing (pdf_exports retired)', () => {
     const canonicalStory = {
       id: 'story-1',

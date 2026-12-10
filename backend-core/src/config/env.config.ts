@@ -76,6 +76,9 @@ export const EnvSchema = z.object({
   EXPORTS_BUCKET: z.string().default('story-pdfs'),
   EXPORTS_TXT_BUCKET: z.string().default('story-exports'),
   EXPORTS_BUNDLE_BUCKET: z.string().default('story-bundles'),
+  // Extra HTTPS hosts (comma-separated) the export pipeline may download
+  // media from, in addition to SUPABASE_URL storage. Empty by default.
+  SAFE_FETCH_ALLOWED_HOSTS: z.string().optional().default(''),
   STORAGE_BUCKETS: z
     .string()
     .default('story-images,story-audio,avatars,covers,story-pdfs,story-exports,story-bundles'),

@@ -20,6 +20,13 @@ import { SubscriptionsService } from '../../subscriptions/subscriptions.service.
 import { MetricsService } from '../../metrics/metrics.service.js';
 import { MediaService } from '../media.service.js';
 import JSZip from 'jszip';
+import {
+  AUDIO_CONTENT_TYPES,
+  buildSafeFetchRules,
+  IMAGE_CONTENT_TYPES,
+  PDF_CONTENT_TYPES,
+  safeFetchBytes,
+} from '../../../common/security/safe-fetch.js';
 
 import { ConfigService } from '@nestjs/config';
 
@@ -39,7 +46,7 @@ export class IllustratedStoryExportService {
   ) {}
 
   private async getStoryData(storyId: string, userId: string) {
-      const supabase = this.supabaseService.getUserClient();
+    const supabase = this.supabaseService.getUserClient();
 
     // 1. Fetch story from ai_story_history + story_requests
     let story: any = null;
@@ -115,7 +122,9 @@ export class IllustratedStoryExportService {
     // 3. Extract text pages
     let pagesText: string[] = [];
     if (Array.isArray(story.generated_story?.pages)) {
-      pagesText = story.generated_story.pages.map((p: any) => p.text || p.content || '');
+      pagesText = story.generated_story.pages.map(
+        (p: any) => p.text || p.content || '',
+      );
     } else if (story.generated_story && story.generated_story.text) {
       const fullText = story.generated_story.text as string;
       pagesText = fullText
@@ -205,10 +214,13 @@ export class IllustratedStoryExportService {
 
     let downloadUrl: string | undefined = undefined;
     try {
-        const supabase = this.supabaseService.getUserClient();
+      const supabase = this.supabaseService.getUserClient();
       // TXT exports live in `story-exports` (never `pdf_exports`), under a
       // `<userId>/` prefix so storage RLS (foldername[1] = auth.uid()) applies.
-      const bucket = this.configService.get<string>('EXPORTS_TXT_BUCKET', 'story-exports');
+      const bucket = this.configService.get<string>(
+        'EXPORTS_TXT_BUCKET',
+        'story-exports',
+      );
       const ownerId = data.userId || userId;
       if (!ownerId) {
         throw new Error('owner userId is required for the export storage path');
@@ -251,7 +263,10 @@ export class IllustratedStoryExportService {
   }> {
     // Check feature access if subscriptions enabled
     try {
-      const featureCheck = await this.subscriptionsService.canAccessFeature(userId, 'PDF_EXPORT');
+      const featureCheck = await this.subscriptionsService.canAccessFeature(
+        userId,
+        'PDF_EXPORT',
+      );
       if (!featureCheck.allowed) {
         throw new Error('Feature PDF_EXPORT is not enabled for your plan.');
       }
@@ -293,7 +308,8 @@ export class IllustratedStoryExportService {
         status: 'WAITING_FOR_ILLUSTRATIONS',
         progress: {
           completed:
-            data.mediaMetadata?.pages?.filter((p) => p.status === 'COMPLETED').length || 0,
+            data.mediaMetadata?.pages?.filter((p) => p.status === 'COMPLETED')
+              .length || 0,
           total: data.mediaMetadata?.pages?.length || data.pages.length,
         },
       };
@@ -333,7 +349,11 @@ export class IllustratedStoryExportService {
           TRANSACTION_TYPES.PDF_EXPORT,
           storyId,
         );
-        this.usageService.trackUsage(userId, USAGE_EVENTS.PDF_EXPORTED, storyId);
+        this.usageService.trackUsage(
+          userId,
+          USAGE_EVENTS.PDF_EXPORTED,
+          storyId,
+        );
       } catch {
         /* best effort credit tracking */
       }
@@ -349,7 +369,11 @@ export class IllustratedStoryExportService {
   async exportStoryAudio(
     storyId: string,
     userId: string,
-  ): Promise<{ status: string; download_url: string | null; filename: string }> {
+  ): Promise<{
+    status: string;
+    download_url: string | null;
+    filename: string;
+  }> {
     const data = await this.getStoryData(storyId, userId);
 
     const safeTitle =
@@ -366,7 +390,9 @@ export class IllustratedStoryExportService {
           filename: `${safeTitle}.mp3`,
         };
       }
-      throw new NotFoundException('Audio narration not generated for this story');
+      throw new NotFoundException(
+        'Audio narration not generated for this story',
+      );
     }
 
     return {
@@ -414,13 +440,23 @@ export class IllustratedStoryExportService {
       const zip = new JSZip();
       zip.file('metadata.json', JSON.stringify(metadata, null, 2));
 
+      // Every URL below is owner-controlled (story_media / ai_story_history),
+      // so downloads go through the SSRF guard and never follow redirects.
+      const rules = buildSafeFetchRules(
+        this.configService.get<string>('SUPABASE_URL') ??
+          process.env.SUPABASE_URL,
+        this.configService.get<string>('SAFE_FETCH_ALLOWED_HOSTS') ??
+          process.env.SAFE_FETCH_ALLOWED_HOSTS,
+      );
+
       if (pdfSignedUrl) {
         try {
-          const res = await fetch(pdfSignedUrl);
-          if (res.ok) {
-            const pdfBuf = await res.arrayBuffer();
-            zip.file('story.pdf', pdfBuf);
-          }
+          const pdf = await safeFetchBytes(pdfSignedUrl, {
+            rules,
+            allowedContentTypes: PDF_CONTENT_TYPES,
+            maxBytes: 50 * 1024 * 1024,
+          });
+          zip.file('story.pdf', pdf.bytes);
         } catch (e) {
           this.logger.warn(`Failed to fetch PDF buffer for ZIP: ${e}`);
         }
@@ -428,11 +464,12 @@ export class IllustratedStoryExportService {
 
       if (data.audioUrl) {
         try {
-          const res = await fetch(data.audioUrl);
-          if (res.ok) {
-            const mp3Buf = await res.arrayBuffer();
-            zip.file('story.mp3', mp3Buf);
-          }
+          const audio = await safeFetchBytes(data.audioUrl, {
+            rules,
+            allowedContentTypes: AUDIO_CONTENT_TYPES,
+            maxBytes: 50 * 1024 * 1024,
+          });
+          zip.file('story.mp3', audio.bytes);
         } catch (e) {
           this.logger.warn(`Failed to fetch MP3 buffer for ZIP: ${e}`);
         }
@@ -442,27 +479,33 @@ export class IllustratedStoryExportService {
         const page = data.pages[i];
         if (page.imageUrl) {
           try {
-            const res = await fetch(page.imageUrl);
-            if (res.ok) {
-              const imgBuf = await res.arrayBuffer();
-              const ext = page.imageUrl.toLowerCase().includes('.png') ? 'png' : 'jpg';
-              if (i === 0) {
-                zip.file(`cover.${ext}`, imgBuf);
-              }
-              zip.file(`page-${page.pageNumber}.${ext}`, imgBuf);
+            const img = await safeFetchBytes(page.imageUrl, {
+              rules,
+              allowedContentTypes: IMAGE_CONTENT_TYPES,
+              maxBytes: 10 * 1024 * 1024,
+            });
+            const ext = img.contentType === 'image/png' ? 'png' : 'jpg';
+            if (i === 0) {
+              zip.file(`cover.${ext}`, img.bytes);
             }
+            zip.file(`page-${page.pageNumber}.${ext}`, img.bytes);
           } catch (e) {
-            this.logger.warn(`Failed to fetch page ${page.pageNumber} image for ZIP: ${e}`);
+            this.logger.warn(
+              `Failed to fetch page ${page.pageNumber} image for ZIP: ${e}`,
+            );
           }
         }
       }
 
       const zipBuffer = await zip.generateAsync({ type: 'nodebuffer' });
 
-        const supabase = this.supabaseService.getUserClient();
+      const supabase = this.supabaseService.getUserClient();
       // ZIP bundles live in `story-bundles` (never `pdf_exports`), under a
       // `<userId>/` prefix so storage RLS (foldername[1] = auth.uid()) applies.
-      const bucket = this.configService.get<string>('EXPORTS_BUNDLE_BUCKET', 'story-bundles');
+      const bucket = this.configService.get<string>(
+        'EXPORTS_BUNDLE_BUCKET',
+        'story-bundles',
+      );
       const ownerId = data.userId || userId;
       if (!ownerId) {
         throw new InternalServerErrorException('Failed to upload ZIP export');
@@ -485,7 +528,9 @@ export class IllustratedStoryExportService {
         .createSignedUrl(filePath, 60 * 60 * 24);
 
       if (signErr || !signedData?.signedUrl) {
-        throw new InternalServerErrorException('Failed to generate ZIP download URL');
+        throw new InternalServerErrorException(
+          'Failed to generate ZIP download URL',
+        );
       }
 
       return {

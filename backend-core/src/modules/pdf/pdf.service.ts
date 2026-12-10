@@ -3,6 +3,14 @@ import { Injectable, Logger, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { SupabaseService } from '../../supabase/supabase.service.js';
 import { PDFDocument, rgb, StandardFonts } from 'pdf-lib';
+import {
+  buildSafeFetchRules,
+  IMAGE_CONTENT_TYPES,
+  safeFetchBytes,
+  type SafeFetchResult,
+} from '../../common/security/safe-fetch.js';
+
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 
 export interface PdfExportMetadata {
   title?: string;
@@ -25,10 +33,32 @@ export class PdfExportService {
     @Optional() private readonly configService?: ConfigService,
   ) {}
 
+  /**
+   * Downloads an illustration through the SSRF guard. Story image URLs are
+   * owner-controlled, so they are never fetched directly.
+   */
+  private async fetchImage(url: string): Promise<SafeFetchResult> {
+    const supabaseUrl =
+      this.configService?.get<string>('SUPABASE_URL') ??
+      process.env.SUPABASE_URL;
+    const extraHosts =
+      this.configService?.get<string>('SAFE_FETCH_ALLOWED_HOSTS') ??
+      process.env.SAFE_FETCH_ALLOWED_HOSTS;
+    return safeFetchBytes(url, {
+      rules: buildSafeFetchRules(supabaseUrl, extraHosts),
+      allowedContentTypes: IMAGE_CONTENT_TYPES,
+      maxBytes: MAX_IMAGE_BYTES,
+    });
+  }
+
   /** Generate PDF and upload; returns signed download URL */
   async exportStoryPdf(
     storyId: string,
-    pages: Array<{ pageNumber: number; text: string; imageUrl?: string | null }>,
+    pages: Array<{
+      pageNumber: number;
+      text: string;
+      imageUrl?: string | null;
+    }>,
     metadata?: PdfExportMetadata,
     userId?: string,
   ): Promise<string> {
@@ -75,18 +105,19 @@ export class PdfExportService {
     const coverImage = metadata?.coverImageUrl || pages[0]?.imageUrl;
     if (coverImage) {
       try {
-        const response = await fetch(coverImage);
-        if (response.ok) {
-          const imageBuffer = await response.arrayBuffer();
-          let embeddedImage;
-          if (coverImage.toLowerCase().includes('.png')) {
-            embeddedImage = await pdfDoc.embedPng(imageBuffer);
-          } else {
-            embeddedImage = await pdfDoc.embedJpg(imageBuffer);
-          }
+        const image = await this.fetchImage(coverImage);
+        {
+          const embeddedImage =
+            image.contentType === 'image/png'
+              ? await pdfDoc.embedPng(image.bytes)
+              : await pdfDoc.embedJpg(image.bytes);
           const maxW = width - 2 * margin;
           const maxH = 380;
-          const scale = Math.min(maxW / embeddedImage.width, maxH / embeddedImage.height, 1);
+          const scale = Math.min(
+            maxW / embeddedImage.width,
+            maxH / embeddedImage.height,
+            1,
+          );
           const drawW = embeddedImage.width * scale;
           const drawH = embeddedImage.height * scale;
 
@@ -140,18 +171,19 @@ export class PdfExportService {
       // Page Illustration
       if (pageData.imageUrl) {
         try {
-          const response = await fetch(pageData.imageUrl);
-          if (response.ok) {
-            const imageBuffer = await response.arrayBuffer();
-            let embeddedImage;
-            if (pageData.imageUrl.toLowerCase().includes('.png')) {
-              embeddedImage = await pdfDoc.embedPng(imageBuffer);
-            } else {
-              embeddedImage = await pdfDoc.embedJpg(imageBuffer);
-            }
+          const image = await this.fetchImage(pageData.imageUrl);
+          {
+            const embeddedImage =
+              image.contentType === 'image/png'
+                ? await pdfDoc.embedPng(image.bytes)
+                : await pdfDoc.embedJpg(image.bytes);
             const maxW = width - 2 * margin;
             const maxH = 320;
-            const scale = Math.min(maxW / embeddedImage.width, maxH / embeddedImage.height, 1);
+            const scale = Math.min(
+              maxW / embeddedImage.width,
+              maxH / embeddedImage.height,
+              1,
+            );
             const drawW = embeddedImage.width * scale;
             const drawH = embeddedImage.height * scale;
 
@@ -164,7 +196,9 @@ export class PdfExportService {
             cursorY -= drawH + 20;
           }
         } catch (err) {
-          this.logger.warn(`Failed to embed page image ${pageData.pageNumber}: ${err}`);
+          this.logger.warn(
+            `Failed to embed page image ${pageData.pageNumber}: ${err}`,
+          );
         }
       }
 
@@ -198,7 +232,7 @@ export class PdfExportService {
     const supabase = this.supabaseService.getUserClient();
     const bucket =
       this.configService?.get<string>('EXPORTS_BUCKET') ?? 'story-pdfs';
-    
+
     // Canonical object path: <userId>/<storyId>/<timestamp>.pdf
     // Ensures folder 1 is auth.uid() so Supabase Storage RLS policy passes:
     // auth.uid()::text = (storage.foldername(name))[1]
