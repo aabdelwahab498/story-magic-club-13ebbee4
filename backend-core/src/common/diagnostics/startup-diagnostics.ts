@@ -72,7 +72,7 @@ export async function runStartupDiagnostics(app: INestApplication): Promise<void
     if (!res.ok) {
       pythonAiStatus = 'unhealthy';
     }
-  } catch (err) {
+  } catch {
     pythonAiStatus = 'unhealthy';
   }
 
@@ -88,7 +88,7 @@ export async function runStartupDiagnostics(app: INestApplication): Promise<void
       : supabaseService.getClient();
     const { error } = await client.storage.listBuckets();
     if (error) throw error;
-  } catch (err) {
+  } catch {
     storageStatus = 'unhealthy';
   }
 

@@ -19,28 +19,32 @@ interface ErrorResponse {
   requestId: string;
 }
 
+// Lookup tables keyed by numeric status (a switch over a number with
+// HttpStatus enum cases trips @typescript-eslint/no-unsafe-enum-comparison).
+const HTTP_ERROR_PHRASES: Readonly<Record<number, string>> = {
+  [HttpStatus.BAD_REQUEST]: 'Bad Request',
+  [HttpStatus.UNAUTHORIZED]: 'Unauthorized',
+  [HttpStatus.FORBIDDEN]: 'Forbidden',
+  [HttpStatus.NOT_FOUND]: 'Not Found',
+  [HttpStatus.CONFLICT]: 'Conflict',
+  [HttpStatus.UNPROCESSABLE_ENTITY]: 'Unprocessable Entity',
+  [HttpStatus.TOO_MANY_REQUESTS]: 'Too Many Requests',
+  [HttpStatus.SERVICE_UNAVAILABLE]: 'Service Unavailable',
+};
+
+const HTTP_ERROR_CODES: Readonly<Record<number, string>> = {
+  [HttpStatus.UNAUTHORIZED]: 'UNAUTHENTICATED',
+  [HttpStatus.FORBIDDEN]: 'FORBIDDEN',
+  [HttpStatus.NOT_FOUND]: 'RESOURCE_NOT_FOUND',
+  [HttpStatus.CONFLICT]: 'CONFLICT',
+  [HttpStatus.BAD_REQUEST]: 'VALIDATION_ERROR',
+  [HttpStatus.UNPROCESSABLE_ENTITY]: 'VALIDATION_ERROR',
+  [HttpStatus.TOO_MANY_REQUESTS]: 'TOO_MANY_REQUESTS',
+  [HttpStatus.SERVICE_UNAVAILABLE]: 'AI_PROVIDER_TEMPORARILY_UNAVAILABLE',
+};
+
 function getHttpErrorPhrase(status: number): string {
-  switch (status) {
-    case HttpStatus.BAD_REQUEST:
-      return 'Bad Request';
-    case HttpStatus.UNAUTHORIZED:
-      return 'Unauthorized';
-    case HttpStatus.FORBIDDEN:
-      return 'Forbidden';
-    case HttpStatus.NOT_FOUND:
-      return 'Not Found';
-    case HttpStatus.CONFLICT:
-      return 'Conflict';
-    case HttpStatus.UNPROCESSABLE_ENTITY:
-      return 'Unprocessable Entity';
-    case HttpStatus.TOO_MANY_REQUESTS:
-      return 'Too Many Requests';
-    case HttpStatus.SERVICE_UNAVAILABLE:
-      return 'Service Unavailable';
-    case HttpStatus.INTERNAL_SERVER_ERROR:
-    default:
-      return 'Internal Server Error';
-  }
+  return HTTP_ERROR_PHRASES[status] ?? 'Internal Server Error';
 }
 
 function resolveErrorCode(
@@ -79,26 +83,7 @@ function resolveErrorCode(
     if (lower.includes('feature')) return 'FEATURE_NOT_AVAILABLE';
   }
 
-  switch (status) {
-    case HttpStatus.UNAUTHORIZED:
-      return 'UNAUTHENTICATED';
-    case HttpStatus.FORBIDDEN:
-      return 'FORBIDDEN';
-    case HttpStatus.NOT_FOUND:
-      return 'RESOURCE_NOT_FOUND';
-    case HttpStatus.CONFLICT:
-      return 'CONFLICT';
-    case HttpStatus.BAD_REQUEST:
-    case HttpStatus.UNPROCESSABLE_ENTITY:
-      return 'VALIDATION_ERROR';
-    case HttpStatus.TOO_MANY_REQUESTS:
-      return 'TOO_MANY_REQUESTS';
-    case HttpStatus.SERVICE_UNAVAILABLE:
-      return 'AI_PROVIDER_TEMPORARILY_UNAVAILABLE';
-    case HttpStatus.INTERNAL_SERVER_ERROR:
-    default:
-      return 'INTERNAL_ERROR';
-  }
+  return HTTP_ERROR_CODES[status] ?? 'INTERNAL_ERROR';
 }
 
 /**
