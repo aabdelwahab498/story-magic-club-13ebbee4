@@ -2,7 +2,7 @@ name: Najmah AI Platform CI
 
 on:
   push:
-    branches: [ "main", "integration/**" ]
+    branches: [ "main", "integration/**", "security/**" ]
   pull_request:
     branches: [ "main" ]
   workflow_dispatch:
