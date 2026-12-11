@@ -15,6 +15,13 @@
       "when": 1796410683603,
       "tag": "0001_preserve_trusted_database_maintenance",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797001636590,
+      "tag": "0002_security_scan_hardening",
+      "breakpoints": true
     }
   ]
 }
